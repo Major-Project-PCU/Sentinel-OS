@@ -402,8 +402,8 @@ gitGraph
 
 ```bash
 # Clone the repository
-git clone https://github.com/Major-Project-PCU/Sentinal-OS.git
-cd Sentinal-OS
+git clone https://github.com/Major-Project-PCU/sentinel-OS.git
+cd sentinel-OS
 
 # Frontend setup
 npm install
