@@ -11,10 +11,10 @@ Where the project is and what comes next. Work happens one phase at a time, and 
 | 2 | Tauri IPC foundation | Done | System core |
 | 3 | Windows system telemetry | Done | System core |
 | 4 | System Monitor (history, charts) | Done, history in memory only | System core |
-| 5 | Process Manager | Done, no signature status yet | System core |
+| 5 | Process Manager | Done, with signature status | System core |
 | 6 | Network Monitor | Done, observation only | System core |
 | 7 | Security event engine | Done, events kept in memory | Security engine |
-| 8 | Threat detection engine | Done, no signature check yet | Security engine |
+| 8 | Threat detection engine | Done, embedded signatures only | Security engine |
 | 9 | File scanner | Done, SHA-256 only | Security engine |
 | 10 | SQLite persistence | Not started | AI and database |
 | 11 | Sentinel AI | Not started | AI and database |
@@ -56,6 +56,8 @@ Where the project is and what comes next. Work happens one phase at a time, and 
 
 Also done: the file scanner refuses network and relative paths, resolves `..`, does not follow links and stays inside fixed limits (see [Security model](security/security-model.md#file-scanner-safety)).
 
+Also done: signature checks never touch the network; heavy commands run off the main thread; the dialog plugin has only the open permission.
+
 Still to do: audit logging, dependency review before release, code signing.
 
 ## Known gaps in finished phases
@@ -65,13 +67,13 @@ See also the limits listed in [Detection rules](security/detection-rules.md#limi
 | Area | Gap | Planned in |
 |---|---|---|
 | System Monitor | History is lost on exit | Phase 10 |
-| Process Manager | No signature status; no way to end a process (intentional) | Signature check: a later security-engine update |
+| Process Manager | No way to end a process (intentional); catalog signatures not read | Later |
 | Network Monitor | Snapshot only; very short connections can be missed | Not planned |
 | Interface | No Tailwind or shadcn/ui; plain CSS with design tokens is used | Team decision |
 | All | Windows only, not tested elsewhere | After v1 |
 | Settings | Read-only About list | As features add options |
 | Security | Events and scan history are lost on exit | Phase 10 |
-| Security | No digital signature or reputation checks | A later security-engine update |
+| Security | No reputation checks; catalog-signed files not verified | Later |
 
 ## Out of scope for version 1
 

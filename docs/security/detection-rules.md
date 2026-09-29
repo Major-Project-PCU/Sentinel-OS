@@ -40,6 +40,8 @@ Checked every 15 seconds against the running process list.
 | `process.temp_location` | 25 | Running from `AppData\Local\Temp`, `Windows\Temp` or the Recycle Bin. |
 | `process.user_folder_location` | 15 | Running from a Downloads, Desktop or Public folder. |
 | `process.double_extension` | 30 | A name like `invoice.pdf.exe`: a document name hiding a program extension. |
+| `process.untrusted_signature` | 35 | The program has a digital signature, but Windows does not trust it (altered file, untrusted or expired certificate). |
+| `process.unsigned` | 10 | No embedded digital signature, outside the Windows folder. Weak on its own; it counts when combined with a risky location. |
 | `process.office_spawns_shell` | 35 | A Microsoft Office program (Word, Excel, PowerPoint, Outlook, OneNote, Access, Publisher) starting `cmd`, `powershell`, `wscript`, `mshta`, `regsvr32`, `rundll32`, `certutil` or `bitsadmin`. |
 | `process.high_cpu` | 10 | Using 90% or more of the machine's CPU right now. |
 
@@ -91,14 +93,16 @@ Used by the Threat Scanner. The scanner gathers facts about each file and these 
 | `file.double_extension` | 40 | A name like `photo.jpg.scr`. |
 | `file.right_to_left_override` | 40 | The invisible "right-to-left override" character in the name, used to make `exe` look like `fdp`. |
 | `file.program_disguised` | 35 | The file starts with the `MZ` marker of a Windows program but its extension says something else (or there is none). |
+| `file.untrusted_signature` | 35 | A Windows program with a signature Windows does not trust. |
 | `file.executable_in_temp` | 20 | A program or script stored in a temporary folder. |
 | `file.hidden_executable` | 15 | A program or script with the hidden attribute. |
 | `file.executable_in_user_folder` | 10 | A program or script in a Downloads, Desktop or Public folder. |
+| `file.unsigned_program` | 10 | A Windows program with no embedded signature, outside the Windows folder. |
 | `file.suspicious_name` | 10 | `keygen`, `crack`, `warez`, `payload` or `backdoor` in the name. |
 
 "Program or script" means one of: `exe`, `scr`, `com`, `pif`, `bat`, `cmd`, `ps1`, `vbs`, `vbe`, `js`, `jse`, `wsf`, `wsh`, `hta`, `msi`, `jar`, `lnk`, `cpl`.
 
-A normal installer in Downloads scores 10, which is below the threshold, so ordinary downloads do not fill the list.
+A signed installer in Downloads scores 10, which is below the threshold. An **unsigned** program in Downloads scores 20 (LOW): worth a look, because nothing confirms who made it.
 
 ## Places treated as risky
 
@@ -108,6 +112,25 @@ A normal installer in Downloads scores 10, which is below the threshold, so ordi
 | User folder | `\downloads\`, `\desktop\`, `\users\public\` |
 
 `AppData\Local\Programs` is **not** risky. Many legitimate apps (browsers, editors, chat clients) install there without administrator rights, and flagging it would bury real findings.
+
+## Digital signatures
+
+A digital signature tells you who published a program and that it has not been changed since. SentinelOS checks it with the same Windows function that File Explorer's "Digital Signatures" tab uses (`WinVerifyTrust`).
+
+| Result | Meaning |
+|---|---|
+| Signed, trusted by Windows | A valid signature from a publisher Windows trusts. |
+| No embedded signature | Nothing inside the file. Common for small tools; normal for catalog-signed Windows files. |
+| Signature present but not trusted | The file was changed after signing, or the certificate is not trusted. Treated as a strong signal. |
+| Could not be checked | The file could not be read (access denied, missing, or not a program). |
+| Not checked yet | The background check has not reached this file. |
+
+How it stays local and cheap:
+
+- **No network.** Certificate revocation checks are off and Windows is told to use only cached data, so a check never contacts the internet.
+- **Cached.** Each file is checked once and re-checked only when its size or modification time changes.
+- **In the background.** Running programs are checked by the 15-second detection pass, at most 400 new files per pass. The Process Manager only reads the cache, so it never slows down.
+- **Scanner.** The Threat Scanner checks every Windows program it finds.
 
 ## How events behave
 
@@ -120,7 +143,7 @@ A normal installer in Downloads scores 10, which is below the threshold, so ordi
 
 ## Limits worth knowing
 
-- **No signature check yet.** Whether a program is digitally signed is not checked. It is planned; the rules will get a new indicator when it is.
+- **Embedded signatures only.** SentinelOS reads signatures stored inside a file. Many Windows system files are signed through a separate catalog instead, so a missing signature is ignored for anything under the Windows folder. A signed file is not automatically safe; it only means the publisher is known and the file was not altered after signing.
 - **No reputation data.** Hashes are calculated but not compared with any database. Nothing is uploaded.
 - **Snapshots.** Processes and connections are sampled every 15 seconds, so very short-lived ones can be missed.
 - **Heuristics can be wrong.** Expect occasional harmless flags (for example a portable tool run from Downloads that also listens on a network port). Dismiss them.
@@ -152,6 +175,7 @@ Changing weights changes scores and severities for existing behaviour, so mentio
 | File | Job |
 |---|---|
 | `security/rules.rs` | All the rules. Pure functions, no disk or network access. |
+| `system/signature.rs` | Signature check (`WinVerifyTrust`) and its cache. |
 | `security/scoring.rs` | Score, severity, confidence, and the explanation sentence. |
 | `security/store.rs` | Events: de-duplication, status changes, reopening. |
 | `security/posture.rs` | The Security Center score. |

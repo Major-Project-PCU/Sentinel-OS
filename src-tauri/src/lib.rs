@@ -14,7 +14,7 @@ use tauri::Manager;
 
 use network::NetworkMonitor;
 use security::SecurityState;
-use system::{processes::ProcessMonitor, SharedStore};
+use system::{processes::ProcessMonitor, signature::SignatureCache, SharedStore};
 
 /// First background detection pass, so CPU readings have settled.
 const DETECTION_FIRST_DELAY: Duration = Duration::from_secs(5);
@@ -25,17 +25,20 @@ pub struct AppState {
     pub processes: Mutex<ProcessMonitor>,
     pub network: Mutex<NetworkMonitor>,
     pub security: Mutex<SecurityState>,
+    pub signatures: Mutex<SignatureCache>,
     pub scan_running: AtomicBool,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(AppState {
             telemetry: system::start_sampler(),
             processes: Mutex::new(ProcessMonitor::new()),
             network: Mutex::new(NetworkMonitor::new()),
             security: Mutex::new(SecurityState::new()),
+            signatures: Mutex::new(SignatureCache::default()),
             scan_running: AtomicBool::new(false),
         })
         .setup(|app| {
@@ -62,6 +65,7 @@ pub fn run() {
             commands::security::get_security_score,
             commands::security::get_scan_history,
             commands::security::scan_path,
+            commands::security::get_scan_suggestions,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

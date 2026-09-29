@@ -1,17 +1,18 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { DetailPanel } from "../components/DetailPanel";
 import { SeverityTag } from "../components/SeverityTag";
 import { Segmented } from "../components/Segmented";
-import { useSecurityEvents } from "../hooks/useSecurity";
-import {
-  runDetection,
-  setEventStatus,
-  type EventStatus,
-  type SecurityEvent,
-} from "../services/securityApi";
+import { StaleNotice } from "../components/StaleNotice";
+import type { Navigate, Route } from "../features/modules/navigation";
+import { useSearchShortcut } from "../hooks/useSearchShortcut";
+import { runDetection, setEventStatus, type EventStatus, type SecurityEvent } from "../services/securityApi";
+import { useSecurity } from "../stores/security";
+import { errorMessage } from "../utils/errors";
 import { formatClockTime } from "../utils/format";
 import {
   assessmentText,
   confidenceText,
+  countBySeverity,
   eventTypeLabel,
   filterEvents,
   relativeTime,
@@ -24,14 +25,6 @@ const STATUS_OPTIONS = [
   { value: "open", text: "Open" },
   { value: "closed", text: "Closed" },
   { value: "all", text: "All" },
-] as const;
-
-const SEVERITY_OPTIONS = [
-  { value: "all", text: "Any severity" },
-  { value: "critical", text: "Critical" },
-  { value: "high", text: "High" },
-  { value: "medium", text: "Medium" },
-  { value: "low", text: "Low" },
 ] as const;
 
 const STATUS_TEXT: Record<EventStatus, string> = {
@@ -48,13 +41,17 @@ function Detail({
   event,
   busy,
   onStatus,
+  onClose,
+  onNavigate,
 }: {
   event: SecurityEvent;
   busy: boolean;
   onStatus: (status: EventStatus) => void;
+  onClose: () => void;
+  onNavigate: Navigate;
 }) {
   return (
-    <aside className="pm-detail ev-detail" aria-label="Event details">
+    <DetailPanel label="Event details" onClose={onClose} wide>
       <div className="ev-detail-head">
         <SeverityTag severity={event.severity} />
         <span className="ev-score">score {event.score} of 100</span>
@@ -114,16 +111,21 @@ function Detail({
             Reopen
           </button>
         )}
+        {event.pid !== null && (
+          <button type="button" className="btn btn-quiet" onClick={() => onNavigate("process-manager", { pid: event.pid! })}>
+            Show process
+          </button>
+        )}
       </div>
       <p className="pm-note">
         Dismissing hides this event until it gets worse. It does not make the program safe or unsafe.
       </p>
-    </aside>
+    </DetailPanel>
   );
 }
 
-export function SecurityEvents() {
-  const { events, error, refresh } = useSecurityEvents();
+export function SecurityEvents({ focus, onNavigate }: { focus: Route; onNavigate: Navigate }) {
+  const { events, error, refresh } = useSecurity();
   const [status, setStatus] = useState<StatusFilter>("open");
   const [severity, setSeverity] = useState<SeverityFilter>("all");
   const [query, setQuery] = useState("");
@@ -131,26 +133,55 @@ export function SecurityEvents() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const searchRef = useRef<HTMLInputElement>(null);
+  useSearchShortcut(searchRef);
+
+  // Arriving from another page opens the event and clears filters that could hide it.
+  useEffect(() => {
+    if (focus.focus?.eventId) {
+      setSelectedId(focus.focus.eventId);
+      setStatus("all");
+      setSeverity("all");
+      setQuery("");
+    }
+  }, [focus.seq, focus.focus?.eventId]);
+
+  const inStatus = useMemo(() => filterEvents(events ?? [], { status, severity: "all", query }), [events, status, query]);
+  const counts = useMemo(() => countBySeverity(inStatus), [inStatus]);
   const rows = useMemo(
-    () => sortEvents(filterEvents(events ?? [], { status, severity, query })),
-    [events, status, severity, query],
+    () => sortEvents(severity === "all" ? inStatus : inStatus.filter((e) => e.severity === severity)),
+    [inStatus, severity],
   );
   const selected = (events ?? []).find((e) => e.id === selectedId) ?? null;
+
+  const severityOptions = [
+    { value: "all", text: `Any ${inStatus.length}` },
+    { value: "critical", text: `Critical ${counts.critical}` },
+    { value: "high", text: `High ${counts.high}` },
+    { value: "medium", text: `Medium ${counts.medium}` },
+    { value: "low", text: `Low ${counts.low}` },
+  ] as const;
+
+  // Keep the selected row visible after it is clicked from elsewhere.
+  useEffect(() => {
+    if (selectedId) document.getElementById(`event-row-${selectedId}`)?.scrollIntoView({ block: "nearest" });
+  }, [selectedId, rows.length]);
+
   const now = Date.now();
 
   async function checkNow() {
     setBusy(true);
-    setNotice(null);
+    setNotice("Checking running programs and connections.");
     try {
       const run = await runDetection();
+      await refresh();
       setNotice(
         run.created === 0
           ? "Checked running programs and connections. Nothing new to report."
           : `Checked running programs and connections. ${run.created} new ${run.created === 1 ? "event" : "events"}.`,
       );
-      await refresh();
     } catch (err) {
-      setNotice(`The check failed. ${String((err as { message?: string })?.message ?? err)}`);
+      setNotice(`The check failed. ${errorMessage(err)}`);
     } finally {
       setBusy(false);
     }
@@ -162,8 +193,13 @@ export function SecurityEvents() {
     try {
       await setEventStatus(selected.id, next);
       await refresh();
+      setNotice(
+        next === "open"
+          ? `${selected.subject} is open again.`
+          : `${selected.subject} marked ${next}. The score has been updated.`,
+      );
     } catch (err) {
-      setNotice(String((err as { message?: string })?.message ?? err));
+      setNotice(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -182,24 +218,28 @@ export function SecurityEvents() {
       <div className="pm-main">
         <div className="toolbar">
           <input
+            ref={searchRef}
             className="search"
             type="search"
-            placeholder="Search events, programs or paths"
+            placeholder="Search events, programs or paths  (Ctrl+F)"
             aria-label="Search security events"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <Segmented label="Status filter" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
-          <Segmented label="Severity filter" options={SEVERITY_OPTIONS} value={severity} onChange={setSeverity} />
-          <button type="button" className="btn" disabled={busy} onClick={checkNow}>
-            Check now
+          <Segmented label="Status" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+          <button type="button" className="btn toolbar-end" disabled={busy} onClick={checkNow}>
+            {busy ? "Checking" : "Check now"}
           </button>
+        </div>
+        <div className="toolbar">
+          <Segmented label="Severity" options={severityOptions} value={severity} onChange={setSeverity} />
         </div>
 
         <p className="ev-notice" role="status">
           {notice ??
             "SentinelOS checks running programs and network connections every 15 seconds. Scan a folder from Threat Scanner to add file findings."}
         </p>
+        <StaleNotice error={events ? error : null} />
 
         <div className="pm-scroll">
           {events && events.length === 0 ? (
@@ -211,28 +251,19 @@ export function SecurityEvents() {
             <table className="pm-table">
               <thead>
                 <tr>
-                  <th>
-                    <span className="th-text">Severity</span>
-                  </th>
-                  <th>
-                    <span className="th-text">Event</span>
-                  </th>
-                  <th>
-                    <span className="th-text">Type</span>
-                  </th>
-                  <th>
-                    <span className="th-text">Last seen</span>
-                  </th>
-                  <th>
-                    <span className="th-text">Status</span>
-                  </th>
+                  <th><span className="th-text">Severity</span></th>
+                  <th><span className="th-text">Event</span></th>
+                  <th><span className="th-text">Type</span></th>
+                  <th><span className="th-text">Last seen</span></th>
+                  <th><span className="th-text">Status</span></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((e) => (
                   <tr
                     key={e.id}
-                    className={e.id === selectedId ? "is-selected" : undefined}
+                    id={`event-row-${e.id}`}
+                    className={e.id === selectedId ? "is-selected" : e.status !== "open" ? "is-muted" : undefined}
                     onClick={() => setSelectedId(e.id === selectedId ? null : e.id)}
                   >
                     <td>
@@ -260,12 +291,33 @@ export function SecurityEvents() {
             </table>
           )}
           {events && events.length > 0 && rows.length === 0 && (
-            <p className="pm-empty">No event matches these filters.</p>
+            <p className="pm-empty">
+              No event matches these filters.{" "}
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  setStatus("all");
+                  setSeverity("all");
+                  setQuery("");
+                }}
+              >
+                Show all events
+              </button>
+            </p>
           )}
         </div>
       </div>
 
-      {selected && <Detail event={selected} busy={busy} onStatus={changeStatus} />}
+      {selected && (
+        <Detail
+          event={selected}
+          busy={busy}
+          onStatus={changeStatus}
+          onClose={() => setSelectedId(null)}
+          onNavigate={onNavigate}
+        />
+      )}
     </div>
   );
 }

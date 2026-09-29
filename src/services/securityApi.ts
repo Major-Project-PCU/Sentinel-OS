@@ -28,6 +28,8 @@ export interface SecurityEvent {
   title: string;
   description: string;
   subject: string;
+  /** The process involved, when there is one. */
+  pid: number | null;
   indicators: Indicator[];
   facts: Fact[];
   status: EventStatus;
@@ -108,6 +110,15 @@ export function getSecurityScore(): Promise<PostureScore> {
 
 export function getScanHistory(): Promise<ScanReport[]> {
   return invoke<ScanReport[]>("get_scan_history");
+}
+
+export interface ScanSuggestion {
+  label: string;
+  path: string;
+}
+
+export function getScanSuggestions(): Promise<ScanSuggestion[]> {
+  return invoke<ScanSuggestion[]>("get_scan_suggestions");
 }
 
 export function scanPath(path: string): Promise<ScanReport> {

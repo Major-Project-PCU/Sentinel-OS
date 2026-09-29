@@ -17,9 +17,22 @@ A tour of every screen, what the numbers mean, and what is not built yet.
 +----------------+--------------------------------------------------+
 ```
 
-- The **left rail** switches between pages. The page you are on is highlighted.
-- The **top strip** names the page and shows the current time.
+- The **left rail** switches between pages. The page you are on is highlighted. A number next to **Security Events** shows how many events are open, coloured by the most serious one.
+- The score at the bottom of the rail opens the Security Center.
+- The **top strip** names the page and shows the current time. When events are open, it shows how many; click it to go to them.
 - The bottom of the rail shows how long this session has been open.
+
+## Shortcuts
+
+| Key | Does |
+|---|---|
+| `Ctrl+F` or `/` | Jump to the search box on Process Manager, Network Monitor and Security Events. |
+| `Escape` | Close the details panel. |
+| `Tab` | Move between buttons; every button shows a visible outline. |
+
+## When live updates pause
+
+If SentinelOS cannot refresh a page (for example Windows briefly refuses the process list), the page keeps showing the last reading with a yellow **Live updates paused** note. It clears by itself on the next successful refresh.
 
 ## What works today
 
@@ -44,7 +57,8 @@ The home page.
 - The three bars show **CPU**, **Memory** and **Disk** right now.
   - The bar turns **orange** above 85% and **red** above 95%.
   - "Memory 12.4 GB of 16.0 GB" means 12.4 GB is in use out of 16 GB installed.
-- **Open events** lists the most serious open events. **View all** opens the Security Events page.
+- **Open events** lists the most serious open events. Click one to open it directly; **View all** opens the Security Events page.
+- **History and details** opens the System Monitor.
 
 ## System Monitor
 
@@ -64,7 +78,13 @@ A **process** is a running program. Chrome, for example, runs many processes.
 
 - **Search** matches a name, an exact PID, a user name or part of a file path.
 - Click a **column heading** to sort. Click it again to reverse the order.
-- Click a **row** to open the detail panel: process ID, parent process, user, start time, file path and the command line it was started with.
+- Click a **row** to open the detail panel: process ID, parent process, user, start time, **digital signature**, file path and the command line it was started with. **Close** or `Escape` hides it.
+- **Show** switches between **All**, **Flagged** (processes with an open security event, with the count) and **Not signed** (programs outside the Windows folder with no signature or an untrusted one).
+- A flagged process shows its severity next to its name; its detail panel links to the event.
+
+### Digital signatures
+
+A signature shows who published a program and that it was not changed afterwards. "No embedded signature" is normal for many small tools and for Windows system files, which are signed in a separate catalog. "Signature present but not trusted" is more serious: the file may have been altered. Signatures are checked in the background, so a new program shows "Not checked yet" for a few seconds.
 - **CPU** is the share of the *whole machine*, not of one core. A process using every core fully shows about 100%.
 - The **System Idle Process** is hidden on purpose. Its "CPU" figure is really unused time and would look like a busy program.
 
@@ -85,7 +105,10 @@ Lists the network connections Windows currently has open, like the `netstat` com
 | to the internet | Connections whose other end is a public internet address. |
 | remote hosts | How many different internet addresses those connections go to. |
 
-**Filters:** All, Established, Listening, External (internet only).
+**Filters:** All, Established, Listening, Internet. Clicking a number in the summary applies its filter.
+
+- Click a **process name** to open it in the Process Manager.
+- A connection whose process has an open network event shows its severity; click it to open the event.
 
 **Columns**
 
@@ -112,7 +135,9 @@ Every time something matches a detection rule, it becomes an **event** here. Sen
   - **Why it was flagged**: each reason with its points. The points add up to the score.
   - **Evidence**: the process, path, user, connection or file hash behind it.
 - **Mark reviewed** means you looked at it. **Dismiss** means you do not want to see it again unless it gets worse. **Reopen** puts it back.
-- The filters show Open, Closed or All events, one severity, or a text search.
+- The filters show Open, Closed or All events, one severity (each button shows how many), or a text search.
+- **Show process** opens the process behind an event in the Process Manager.
+- Opening an event from another page clears the filters so it is always visible.
 
 SentinelOS never says a program is "malware". A flagged item is suspicious, not proven harmful, and many normal programs trip a rule now and then. Every rule is listed in [Detection rules](../security/detection-rules.md).
 
@@ -122,11 +147,14 @@ Events are kept while the app is open. They are not saved to disk yet.
 
 Checks files for signs of disguise. It never changes, moves, deletes or uploads anything.
 
-1. Type or paste the **full path** of a file or folder, for example `C:\Users\you\Downloads`. You can copy a folder path from File Explorer's address bar.
-2. Choose **Scan**. Large folders can take a minute.
+1. Pick what to scan:
+   - one click on **Downloads**, **Desktop**, **Documents** or **Temporary files**, or
+   - **Choose folder** or **Choose file** to use the normal Windows picker, or
+   - type or paste a **full path** such as `C:\Users\you\Downloads` and choose **Scan**.
+2. Large folders can take a minute.
 3. Read the result.
 
-**What it checks:** a name like `invoice.pdf.exe`; a Windows program pretending to be a picture or document; programs and scripts in temporary folders; hidden programs; names containing words like `keygen`; and the invisible character that reverses a file name to hide `.exe`.
+**What it checks:** digital signatures of programs; a name like `invoice.pdf.exe`; a Windows program pretending to be a picture or document; programs and scripts in temporary folders; hidden programs; names containing words like `keygen`; and the invisible character that reverses a file name to hide `.exe`.
 
 **What it reports:** how many files were scanned, and for each flagged file the reasons, its size, dates and **SHA-256** fingerprint. Each flagged file also becomes a security event.
 
@@ -143,7 +171,9 @@ Nothing flagged does not prove a file is safe. It means no rule matched.
 
 ## Settings
 
-Shows the application name, version and platform. More options will appear as features are built.
+- **Refresh interval:** how often live pages update (1, 2 or 5 seconds). The same setting as on System Monitor; changing either changes both.
+- **Detection** and **Privacy:** what runs in the background and what stays on your machine.
+- **About:** application name, version and platform.
 
 ## Privacy in one paragraph
 

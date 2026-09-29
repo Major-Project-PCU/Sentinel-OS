@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProcessInfo } from "../services/systemApi";
-import { defaultDir, filterProcesses, sortProcesses } from "./processTable";
+import { applyView, defaultDir, filterProcesses, sortProcesses } from "./processTable";
 
 function proc(over: Partial<ProcessInfo>): ProcessInfo {
   return {
@@ -13,6 +13,7 @@ function proc(over: Partial<ProcessInfo>): ProcessInfo {
     user: null,
     startTime: 0,
     commandLine: null,
+    signature: null,
     ...over,
   };
 }
@@ -66,5 +67,24 @@ describe("defaultDir", () => {
     expect(defaultDir("cpu")).toBe("desc");
     expect(defaultDir("memory")).toBe("desc");
     expect(defaultDir("name")).toBe("asc");
+  });
+});
+
+describe("applyView", () => {
+  const procs = [
+    proc({ pid: 1, name: "a.exe", signature: "signed", exePath: "C:\\Program Files\\a.exe" }),
+    proc({ pid: 2, name: "b.exe", signature: "unsigned", exePath: "C:\\Tools\\b.exe" }),
+    proc({ pid: 3, name: "c.exe", signature: "untrusted", exePath: "C:\\Tools\\c.exe" }),
+    proc({ pid: 4, name: "notepad.exe", signature: "unsigned", exePath: "C:\\Windows\\System32\\notepad.exe" }),
+    proc({ pid: 5, name: "d.exe", signature: null }),
+  ];
+  it("all keeps everything", () => {
+    expect(applyView(procs, "all", new Set())).toHaveLength(5);
+  });
+  it("flagged keeps only processes with an open event", () => {
+    expect(applyView(procs, "flagged", new Set([2, 5])).map((p) => p.pid)).toEqual([2, 5]);
+  });
+  it("unsigned skips catalog-signed Windows files and unchecked processes", () => {
+    expect(applyView(procs, "unsigned", new Set()).map((p) => p.pid)).toEqual([2, 3]);
   });
 });

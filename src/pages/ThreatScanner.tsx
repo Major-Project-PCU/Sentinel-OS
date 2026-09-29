@@ -1,25 +1,27 @@
 import { useState, type FormEvent } from "react";
+import { open } from "@tauri-apps/plugin-dialog";
 import { SeverityTag } from "../components/SeverityTag";
+import type { Navigate } from "../features/modules/navigation";
 import { usePolling } from "../hooks/usePolling";
-import { getScanHistory, scanPath, type FileFinding, type ScanReport } from "../services/securityApi";
+import {
+  getScanHistory,
+  getScanSuggestions,
+  scanPath,
+  type FileFinding,
+  type ScanReport,
+} from "../services/securityApi";
+import { useSecurity } from "../stores/security";
+import { errorMessage } from "../utils/errors";
 import { formatBytes } from "../utils/format";
 import { assessmentText, confidenceText } from "../utils/securityEvents";
 
 const HISTORY_REFRESH_MS = 24 * 60 * 60 * 1000;
 
-function errorText(err: unknown): string {
-  if (err instanceof Error) return err.message;
-  if (typeof err === "object" && err !== null && "message" in err) {
-    return String((err as { message: unknown }).message);
-  }
-  return String(err);
-}
-
 function seconds(ms: number): string {
   return ms < 1000 ? "under a second" : `${(ms / 1000).toFixed(1)} seconds`;
 }
 
-function Finding({ finding }: { finding: FileFinding }) {
+function Finding({ finding, onNavigate }: { finding: FileFinding; onNavigate: Navigate }) {
   return (
     <li className="scan-finding">
       <div className="scan-finding-head">
@@ -28,6 +30,15 @@ function Finding({ finding }: { finding: FileFinding }) {
         <span className="scan-verdict">
           {assessmentText(finding.assessment)}, {confidenceText(finding.confidence).toLowerCase()}
         </span>
+        {finding.eventId && (
+          <button
+            type="button"
+            className="text-link finding-link"
+            onClick={() => onNavigate("security-events", { eventId: finding.eventId! })}
+          >
+            Open event
+          </button>
+        )}
       </div>
       <p className="scan-path mono">{finding.path}</p>
       <p className="ev-description">{finding.description}</p>
@@ -59,7 +70,7 @@ function Finding({ finding }: { finding: FileFinding }) {
   );
 }
 
-function Report({ report }: { report: ScanReport }) {
+function Report({ report, onNavigate }: { report: ScanReport; onNavigate: Navigate }) {
   return (
     <section className="scan-report" aria-label="Scan result">
       <h2>{report.findings.length === 0 ? "Nothing flagged" : `${report.findingsTotal} ${report.findingsTotal === 1 ? "file" : "files"} flagged`}</h2>
@@ -98,7 +109,7 @@ function Report({ report }: { report: ScanReport }) {
           </p>
           <ul className="scan-findings">
             {report.findings.map((f) => (
-              <Finding key={`${f.path}:${f.sha256 ?? f.size}`} finding={f} />
+              <Finding key={`${f.path}:${f.sha256 ?? f.size}`} finding={f} onNavigate={onNavigate} />
             ))}
           </ul>
           {report.findingsTotal > report.findings.length && (
@@ -112,8 +123,10 @@ function Report({ report }: { report: ScanReport }) {
   );
 }
 
-export function ThreatScanner() {
+export function ThreatScanner({ onNavigate }: { onNavigate: Navigate }) {
   const { data: history, refresh } = usePolling(getScanHistory, HISTORY_REFRESH_MS);
+  const { data: suggestions } = usePolling(getScanSuggestions, HISTORY_REFRESH_MS);
+  const security = useSecurity();
   const [path, setPath] = useState("");
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,19 +135,33 @@ export function ThreatScanner() {
   const reports = history ?? [];
   const shown = reports.find((r) => r.id === selectedId) ?? reports[0] ?? null;
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (scanning) return;
+  async function runScan(target: string) {
+    if (scanning || target.trim() === "") return;
+    setPath(target);
     setScanning(true);
     setError(null);
     try {
-      const report = await scanPath(path);
+      const report = await scanPath(target);
       setSelectedId(report.id);
-      await refresh();
+      await Promise.all([refresh(), security.refresh()]);
     } catch (err) {
-      setError(errorText(err));
+      setError(errorMessage(err));
     } finally {
       setScanning(false);
+    }
+  }
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    void runScan(path);
+  }
+
+  async function choose(directory: boolean) {
+    try {
+      const picked = await open({ directory, multiple: false, title: directory ? "Choose a folder to scan" : "Choose a file to scan" });
+      if (typeof picked === "string") void runScan(picked);
+    } catch (err) {
+      setError(errorMessage(err));
     }
   }
 
@@ -155,6 +182,19 @@ export function ThreatScanner() {
           />
           <button type="submit" className="btn btn-primary" disabled={scanning || path.trim() === ""}>
             {scanning ? "Scanning" : "Scan"}
+          </button>
+        </div>
+        <div className="scan-quick" role="group" aria-label="Quick scan">
+          {(suggestions ?? []).map((sg) => (
+            <button key={sg.path} type="button" className="chip" disabled={scanning} onClick={() => void runScan(sg.path)} title={sg.path}>
+              {sg.label}
+            </button>
+          ))}
+          <button type="button" className="chip" disabled={scanning} onClick={() => void choose(true)}>
+            Choose folder
+          </button>
+          <button type="button" className="chip" disabled={scanning} onClick={() => void choose(false)}>
+            Choose file
           </button>
         </div>
         <p className="pm-note">
@@ -179,12 +219,13 @@ export function ThreatScanner() {
           {shown ? (
             <>
               <p className="scan-target mono">{shown.target}</p>
-              <Report report={shown} />
+              <Report report={shown} onNavigate={onNavigate} />
             </>
           ) : (
             !scanning && (
               <p className="pm-empty">
-                No scans yet. Paste the path of a folder such as your Downloads folder and choose Scan.
+                No scans yet. Pick Downloads above to check the folder most new files arrive in, or choose any
+                folder or file.
               </p>
             )
           )}

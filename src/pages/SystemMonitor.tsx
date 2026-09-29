@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { HistoryChart } from "../components/HistoryChart";
 import { MetricRow } from "../components/MetricRow";
 import { Segmented } from "../components/Segmented";
+import { StaleNotice } from "../components/StaleNotice";
 import { usePolling } from "../hooks/usePolling";
 import { REFRESH_OPTIONS, useRefreshInterval } from "../hooks/useRefreshInterval";
 import { useSystemStats } from "../hooks/useSystemStats";
@@ -14,7 +15,7 @@ const RANGES = [
   { value: 900, text: "15 min" },
 ] as const;
 
-const INTERVALS = REFRESH_OPTIONS.map((ms) => ({ value: ms, text: `${ms / 1000}s` }));
+const INTERVALS = REFRESH_OPTIONS.map((ms) => ({ value: ms, text: `${ms / 1000} s` }));
 
 export function SystemMonitor() {
   const { stats, error } = useSystemStats();
@@ -63,6 +64,8 @@ export function SystemMonitor() {
           />
         </div>
       </div>
+
+      <StaleNotice error={stats ? error : null} />
 
       <section className="charts">
         <HistoryChart

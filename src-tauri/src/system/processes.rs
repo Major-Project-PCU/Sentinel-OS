@@ -54,6 +54,7 @@ impl ProcessMonitor {
                     .map(|u| u.name().to_string()),
                 start_time: p.start_time(),
                 command_line: join_command_line(p.cmd()),
+                signature: None,
             })
             .collect()
     }

@@ -86,6 +86,8 @@ pub struct Finding {
     pub event_type: EventType,
     /// Short human name, e.g. `invoice.pdf.exe (PID 4820)`.
     pub subject: String,
+    /// The process involved, when there is one.
+    pub pid: Option<u32>,
     pub indicators: Vec<Indicator>,
     pub facts: Vec<Fact>,
 }
@@ -103,6 +105,7 @@ pub struct SecurityEvent {
     pub title: String,
     pub description: String,
     pub subject: String,
+    pub pid: Option<u32>,
     pub indicators: Vec<Indicator>,
     pub facts: Vec<Fact>,
     pub status: EventStatus,

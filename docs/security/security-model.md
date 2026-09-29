@@ -17,6 +17,7 @@ What SentinelOS can and cannot do, how it protects itself, and the rules every c
 |---|---|
 | CPU, memory, disk, uptime | Read |
 | Process list (name, PID, user, path, command line) | Read |
+| Digital signatures of programs | Read, locally only (no revocation or network lookups) |
 | Network connection table | Read |
 | Files | Read-only, and only when you scan a path you typed (see [file scanner safety](#file-scanner-safety)) |
 | Registry | No access |
@@ -34,7 +35,7 @@ The frontend can only call Rust functions listed in `src-tauri/src/lib.rs`. Anyt
 
 ### 2. Tauri capabilities (permissions)
 
-`src-tauri/capabilities/default.json` grants the main window only `core:default`. The opener plugin, which can open links and files, was **removed** because nothing used it. Before adding a plugin or permission, write down what needs it.
+`src-tauri/capabilities/default.json` grants the main window `core:default` and `dialog:allow-open` only. The dialog permission lets the Threat Scanner show the Windows folder and file picker; it cannot save, write or read files by itself. The opener plugin, which can open links and files, was **removed** because nothing used it. Before adding a plugin or permission, write down what needs it.
 
 ### 3. Content Security Policy (CSP)
 

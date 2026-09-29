@@ -73,8 +73,37 @@ pub fn detect(
 
 /// Reads the live machine and runs detection. Used by the background thread
 /// and by the "Scan now" button.
+/// Checks signatures for executables not seen before, outside any lock, and
+/// fills them into `processes`. At most `MAX_NEW_SIGNATURE_CHECKS` new files
+/// per pass, so the first pass after startup cannot run for long.
+pub fn attach_signatures(processes: &mut [ProcessInfo], state: &AppState) {
+    let stale = {
+        let cache = lock(&state.signatures);
+        cache.stale(processes.iter().filter_map(|p| p.exe_path.as_deref()))
+    };
+    let checked: Vec<(String, crate::system::signature::SignatureStatus)> = stale
+        .into_iter()
+        .take(MAX_NEW_SIGNATURE_CHECKS)
+        .map(|path| {
+            let status = crate::system::signature::verify(&path);
+            (path, status)
+        })
+        .collect();
+
+    let mut cache = lock(&state.signatures);
+    for (path, status) in &checked {
+        cache.insert(path, *status);
+    }
+    for p in processes.iter_mut() {
+        p.signature = p.exe_path.as_deref().and_then(|path| cache.get(path));
+    }
+}
+
+const MAX_NEW_SIGNATURE_CHECKS: usize = 400;
+
 pub fn detect_now(state: &AppState) -> DetectionRun {
-    let processes = lock(&state.processes).collect();
+    let mut processes = lock(&state.processes).collect();
+    attach_signatures(&mut processes, state);
     let connections = match lock(&state.network).collect() {
         Ok(list) => list,
         Err(e) => {
@@ -102,6 +131,7 @@ mod tests {
             user: None,
             start_time: 100,
             command_line: None,
+            signature: None,
         }
     }
 
@@ -142,7 +172,21 @@ mod tests {
         let mut processes = crate::system::processes::ProcessMonitor::new();
         processes.collect();
         std::thread::sleep(std::time::Duration::from_millis(500));
-        let procs = processes.collect();
+        let mut procs = processes.collect();
+        let started = std::time::Instant::now();
+        let mut cache = crate::system::signature::SignatureCache::default();
+        for path in cache.stale(procs.iter().filter_map(|p| p.exe_path.as_deref())) {
+            let status = crate::system::signature::verify(&path);
+            cache.insert(&path, status);
+        }
+        for p in &mut procs {
+            p.signature = p.exe_path.as_deref().and_then(|path| cache.get(path));
+        }
+        let mut tally = std::collections::BTreeMap::new();
+        for p in &procs {
+            *tally.entry(format!("{:?}", p.signature)).or_insert(0) += 1;
+        }
+        println!("signature checks took {:?}: {tally:?}", started.elapsed());
         let conns = crate::network::NetworkMonitor::new().collect().unwrap();
         let mut events = EventStore::new(1000);
         let run = detect(&procs, &conns, &mut events, 1);

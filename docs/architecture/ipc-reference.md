@@ -2,6 +2,10 @@
 
 Every Rust command the frontend can call. "IPC" means the message passing between the interface and the Rust core. All commands are **read-only**.
 
+## Threads
+
+Commands that read the whole process table, list connections, run detection or scan files are `async` and do their work on a background thread, so the window never stutters. The others return instantly from memory.
+
 ## How to call a command
 
 Never call `invoke` from a page. Use the wrapper in `src/services/systemApi.ts`:
@@ -27,6 +31,8 @@ Commands that can fail reject with this shape:
 | Code | Meaning |
 |---|---|
 | `network_unavailable` | Windows did not return the list of network connections. |
+| `processes_failed` | The process list could not be read. |
+| `detection_failed` | A detection check stopped unexpectedly. |
 
 `usePolling` already turns any rejection into a readable string, so pages do not parse it themselves.
 
@@ -118,14 +124,17 @@ interface ProcessInfo {
   user: string | null;
   startTime: number;         // Unix seconds, 0 if unknown
   commandLine: string | null; // cut at 512 characters
+  signature: SignatureStatus | null; // null until checked in the background
 }
+
+type SignatureStatus = "signed" | "unsigned" | "untrusted" | "unknown";
 ```
 
 Notes:
 
 - The "System Idle Process" (PID 0) is excluded because its CPU figure is unused time.
 - `cpuPercent` needs two calls to be meaningful. The first call after startup reads 0.
-- Signature status is not included yet. It arrives with the detection engine.
+- `signature` comes from a cache filled by the background detection pass. See [Detection rules: digital signatures](../security/detection-rules.md#digital-signatures).
 
 ---
 
@@ -196,6 +205,7 @@ interface SecurityEvent {
   title: string;
   description: string;      // full explanation, ends with the caveat sentence
   subject: string;          // e.g. "svchost.exe (PID 4820)"
+  pid: number | null;       // the process involved, if any; used for cross-links
   indicators: Indicator[];  // every reason and its weight
   facts: Fact[];            // the evidence
   status: EventStatus;
@@ -223,10 +233,10 @@ Marks an event Open, Reviewed or Dismissed.
 
 ### `run_detection`
 
-Runs the process and network rules once, immediately. The same thing also runs on its own every 15 seconds.
+Runs the process and network rules once, immediately, including signature checks for programs not seen before. The same thing also runs on its own every 15 seconds.
 
 - **TypeScript:** `runDetection(): Promise<DetectionRun>`
-- **Errors:** none
+- **Errors:** `detection_failed`
 
 ```ts
 interface DetectionRun { created: number; updated: number; openEvents: number }
@@ -300,6 +310,17 @@ interface ScanReport {
   eventsCreated: number;
 }
 ```
+
+### `get_scan_suggestions`
+
+Common folders worth scanning that exist on this machine: Downloads, Desktop, Documents (also looked for inside OneDrive) and the temporary folder.
+
+- **TypeScript:** `getScanSuggestions(): Promise<{ label: string; path: string }[]>`
+- **Errors:** none
+
+### Folder and file picker
+
+The Threat Scanner's "Choose folder" and "Choose file" buttons use Tauri's dialog plugin (`@tauri-apps/plugin-dialog`, `open()`). The only permission granted is `dialog:allow-open`. The chosen path goes through `scan_path` and all its checks like a typed path.
 
 ### `get_scan_history`
 

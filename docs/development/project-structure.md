@@ -27,7 +27,8 @@ src/
 |-- App.css                    All styles (plain CSS using design tokens).
 |-- styles/
 |   |-- tokens.css             Colours, fonts and radii used everywhere.
-|   `-- security.css           Styles for severity tags, events and the scanner.
+|   |-- security.css           Styles for severity tags, events and the scanner.
+|   `-- components.css         Badges, chips, detail panels, notices, settings.
 |-- layouts/
 |   `-- DesktopShell.tsx       The left rail, top strip and page area.
 |-- pages/                     One file per screen.
@@ -44,14 +45,22 @@ src/
 |   |-- MetricRow.tsx          A label + bar + value row.
 |   |-- HistoryChart.tsx       A Recharts area chart.
 |   |-- Segmented.tsx          A row of toggle buttons.
+|   |-- SortHeader.tsx         Sortable table header.
+|   |-- DetailPanel.tsx        Side panel with Close and Escape.
+|   |-- StaleNotice.tsx        "Live updates paused" message.
 |   `-- SeverityTag.tsx        LOW / MEDIUM / HIGH / CRITICAL label.
 |-- features/modules/
-|   `-- moduleRegistry.ts      The list of pages: name, icon, description.
+|   |-- moduleRegistry.ts      The list of pages: name, icon, description.
+|   `-- navigation.ts          Navigate to a page with an event or process selected.
+|-- stores/                  State shared by the whole app.
+|   |-- security.tsx           One feed of security events and the score.
+|   `-- refreshInterval.ts     The refresh setting, shared and remembered.
 |-- hooks/                     Reusable React logic.
 |   |-- usePolling.ts          Call a function every N seconds, safely.
 |   |-- useRefreshInterval.ts  The user's chosen refresh speed.
 |   |-- useSystemStats.ts      Latest CPU/memory/disk reading.
-|   |-- useSecurity.ts         Security events and the score.
+|   |-- useSecurity.ts         Security events and the score (from the shared store).
+|   |-- useSearchShortcut.ts   Ctrl+F or / focuses the page search.
 |   `-- useAppInfo.ts          App name and version.
 |-- services/
 |   |-- systemApi.ts           System, process and network calls, with types.
@@ -60,7 +69,8 @@ src/
     |-- format.ts              Turn numbers into "12.4 GB", "3h 5m", etc.
     |-- processTable.ts        Filter and sort processes.
     |-- connectionTable.ts     Filter, sort and summarise connections.
-    `-- securityEvents.ts      Filter, sort and word security events.
+    |-- securityEvents.ts      Filter, sort and word security events.
+    `-- errors.ts              Turn any error into readable text.
 ```
 
 Test files sit next to the code they test and end in `.test.ts`.
@@ -94,6 +104,7 @@ src-tauri/
     |   |-- mod.rs             Reads the numbers and runs the 1-second sampler
     |   |-- history.rs         The bounded one-hour history
     |   |-- processes.rs       Reads the process list
+    |   |-- signature.rs       Digital signature check and cache
     |   `-- models.rs          The data shapes sent to the frontend
     |-- network/               Network connections
     |   |-- mod.rs             Reads connections and classifies addresses

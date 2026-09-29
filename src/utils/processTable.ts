@@ -15,6 +15,33 @@ export function filterProcesses(list: ProcessInfo[], query: string): ProcessInfo
   );
 }
 
+export type ProcessView = "all" | "flagged" | "unsigned";
+
+/**
+ * "flagged" keeps processes with an open security event. "unsigned" keeps
+ * programs whose signature is missing or not trusted, outside the Windows
+ * folder where catalog signing makes "missing" meaningless.
+ */
+export function applyView(
+  list: ProcessInfo[],
+  view: ProcessView,
+  flaggedPids: ReadonlySet<number>,
+  windowsDir = "c:\\windows\\",
+): ProcessInfo[] {
+  switch (view) {
+    case "flagged":
+      return list.filter((p) => flaggedPids.has(p.pid));
+    case "unsigned":
+      return list.filter(
+        (p) =>
+          p.signature === "untrusted" ||
+          (p.signature === "unsigned" && !(p.exePath ?? "").toLowerCase().startsWith(windowsDir)),
+      );
+    default:
+      return list;
+  }
+}
+
 /** Numbers read best largest-first, text reads best A to Z. */
 export function defaultDir(key: SortKey): SortDir {
   return key === "cpu" || key === "memory" ? "desc" : "asc";

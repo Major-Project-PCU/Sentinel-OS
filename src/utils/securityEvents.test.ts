@@ -5,9 +5,12 @@ import {
   confidenceText,
   countBySeverity,
   filterEvents,
+  openEventsByPid,
   postureLabel,
   relativeTime,
+  signatureText,
   sortEvents,
+  worstOpenSeverity,
 } from "./securityEvents";
 
 function event(over: Partial<SecurityEvent>): SecurityEvent {
@@ -22,6 +25,7 @@ function event(over: Partial<SecurityEvent>): SecurityEvent {
     title: "Suspicious process: x.exe (PID 1) (LOW)",
     description: "",
     subject: "x.exe (PID 1)",
+    pid: null,
     indicators: [],
     facts: [],
     status: "open",
@@ -108,5 +112,35 @@ describe("relativeTime", () => {
   });
   it("treats a future time as just now", () => {
     expect(relativeTime(now + 5000, now)).toBe("just now");
+  });
+});
+
+describe("openEventsByPid", () => {
+  it("keeps the worst open event per process and ignores closed ones", () => {
+    const map = openEventsByPid([
+      event({ id: "a", pid: 7, severity: "low" }),
+      event({ id: "b", pid: 7, severity: "high" }),
+      event({ id: "c", pid: 8, severity: "critical", status: "dismissed" }),
+      event({ id: "d", pid: null, severity: "critical" }),
+    ]);
+    expect([...map.keys()]).toEqual([7]);
+    expect(map.get(7)?.id).toBe("b");
+  });
+});
+
+describe("worstOpenSeverity", () => {
+  it("returns the most serious open severity or null", () => {
+    expect(worstOpenSeverity(list)).toBe("critical");
+    expect(worstOpenSeverity([event({ status: "reviewed", severity: "critical" })])).toBeNull();
+    expect(worstOpenSeverity([])).toBeNull();
+  });
+});
+
+describe("signatureText", () => {
+  it("describes every state without overclaiming", () => {
+    expect(signatureText("signed")).toBe("Signed, trusted by Windows");
+    expect(signatureText("unsigned")).toBe("No embedded signature");
+    expect(signatureText(null)).toBe("Not checked yet");
+    expect(signatureText("untrusted").toLowerCase()).not.toContain("malware");
   });
 });

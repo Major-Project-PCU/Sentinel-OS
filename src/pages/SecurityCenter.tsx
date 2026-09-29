@@ -1,9 +1,9 @@
 import { Icon } from "../components/icons";
 import { MetricRow } from "../components/MetricRow";
 import { SeverityTag } from "../components/SeverityTag";
-import { useSecurityEvents, useSecurityScore } from "../hooks/useSecurity";
 import { useSystemStats } from "../hooks/useSystemStats";
-import type { ModuleId } from "../features/modules/moduleRegistry";
+import type { Navigate } from "../features/modules/navigation";
+import { useSecurity } from "../stores/security";
 import type { PostureLevel } from "../services/securityApi";
 import { formatBytes, formatPercent } from "../utils/format";
 import { postureLabel, relativeTime, sortEvents } from "../utils/securityEvents";
@@ -67,10 +67,9 @@ function PostureDial({ score, level }: { score: number | null; level: PostureLev
   );
 }
 
-export function SecurityCenter({ onNavigate }: { onNavigate: (id: ModuleId) => void }) {
+export function SecurityCenter({ onNavigate }: { onNavigate: Navigate }) {
   const { stats } = useSystemStats();
-  const { score } = useSecurityScore();
-  const { events } = useSecurityEvents();
+  const { score, events } = useSecurity();
 
   const open = sortEvents((events ?? []).filter((e) => e.status === "open")).slice(0, 4);
   const now = Date.now();
@@ -109,7 +108,13 @@ export function SecurityCenter({ onNavigate }: { onNavigate: (id: ModuleId) => v
         </div>
       </section>
 
-      <section className="telemetry">
+      <section className="telemetry" aria-labelledby="telemetry-heading">
+        <div className="section-head">
+          <h2 id="telemetry-heading">This machine now</h2>
+          <button type="button" className="text-link" onClick={() => onNavigate("system-monitor")}>
+            History and details
+          </button>
+        </div>
         <MetricRow
           label="CPU"
           percent={stats?.cpuUsagePercent ?? null}
@@ -152,7 +157,7 @@ export function SecurityCenter({ onNavigate }: { onNavigate: (id: ModuleId) => v
             <ul className="event-list">
               {open.map((e) => (
                 <li key={e.id}>
-                  <button type="button" onClick={() => onNavigate("security-events")}>
+                  <button type="button" onClick={() => onNavigate("security-events", { eventId: e.id })}>
                     <SeverityTag severity={e.severity} />
                     <span className="event-list-title">{e.subject}</span>
                     <span className="event-list-time">{relativeTime(e.lastSeenMs, now)}</span>

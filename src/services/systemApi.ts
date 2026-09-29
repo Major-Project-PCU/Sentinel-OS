@@ -23,6 +23,8 @@ export interface SystemStats extends SystemSample {
   osVersion: string;
 }
 
+export type SignatureStatus = "signed" | "unsigned" | "untrusted" | "unknown";
+
 export interface ProcessInfo {
   pid: number;
   name: string;
@@ -33,6 +35,8 @@ export interface ProcessInfo {
   user: string | null;
   startTime: number;
   commandLine: string | null;
+  /** null until the background check has looked at this file. */
+  signature: SignatureStatus | null;
 }
 
 export type AddressScope = "unspecified" | "loopback" | "private" | "multicast" | "public";

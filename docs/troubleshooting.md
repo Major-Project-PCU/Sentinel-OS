@@ -161,6 +161,18 @@ Nothing running matched a detection rule. That is normal on a healthy machine. T
 
 Rules look for patterns, and legitimate software sometimes matches one. Open the event, read the reasons, and choose **Dismiss**. It stays hidden unless it later scores worse. If a rule is often wrong, tell the team so its weight can be tuned.
 
+### A process shows "Not checked yet" for its signature
+
+Signatures are checked in the background every 15 seconds, up to 400 new programs at a time. Wait a moment, or press **Check now** on Security Events.
+
+### Lots of Windows programs show "No embedded signature"
+
+Normal. Windows signs most of its own files in a separate catalog, which SentinelOS does not read yet. Those files are never flagged for it.
+
+### "Choose folder" does nothing in the browser
+
+The picker is a native Windows dialog and only works inside the SentinelOS window, not at `http://localhost:3000`.
+
 ### My events disappeared after restarting
 
 Events and scan history are kept in memory until the app closes. Saving them comes with Phase 10.

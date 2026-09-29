@@ -1,5 +1,6 @@
 @import "./styles/tokens.css";
 @import "./styles/security.css";
+@import "./styles/components.css";
 
 * {
   box-sizing: border-box;

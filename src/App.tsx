@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import "./App.css";
 import { DesktopShell } from "./layouts/DesktopShell";
 import { SecurityCenter } from "./pages/SecurityCenter";
@@ -8,42 +8,49 @@ import { SecurityEvents } from "./pages/SecurityEvents";
 import { ThreatScanner } from "./pages/ThreatScanner";
 import { Settings } from "./pages/Settings";
 import { ModuleStub } from "./pages/ModuleStub";
-import { moduleMap, type ModuleId } from "./features/modules/moduleRegistry";
+import { moduleMap } from "./features/modules/moduleRegistry";
+import type { Navigate, Route } from "./features/modules/navigation";
+import { SecurityProvider } from "./stores/security";
 
 // Recharts is large, so the page that uses it loads on first visit.
 const SystemMonitor = lazy(() =>
   import("./pages/SystemMonitor").then((m) => ({ default: m.SystemMonitor })),
 );
 
-function renderPage(id: ModuleId, navigate: (id: ModuleId) => void) {
-  switch (id) {
+function renderPage(route: Route, navigate: Navigate) {
+  switch (route.id) {
     case "security-center":
       return <SecurityCenter onNavigate={navigate} />;
     case "system-monitor":
       return <SystemMonitor />;
     case "process-manager":
-      return <ProcessManager />;
+      return <ProcessManager focus={route} onNavigate={navigate} />;
     case "network-monitor":
-      return <NetworkMonitor />;
+      return <NetworkMonitor onNavigate={navigate} />;
     case "security-events":
-      return <SecurityEvents />;
+      return <SecurityEvents focus={route} onNavigate={navigate} />;
     case "threat-scanner":
-      return <ThreatScanner />;
+      return <ThreatScanner onNavigate={navigate} />;
     case "settings":
       return <Settings />;
     default:
-      return <ModuleStub module={moduleMap[id]} />;
+      return <ModuleStub module={moduleMap[route.id]} />;
   }
 }
 
 function App() {
-  const [activeId, setActiveId] = useState<ModuleId>("security-center");
-  const active = moduleMap[activeId];
+  const [route, setRoute] = useState<Route>({ id: "security-center", seq: 0 });
+  const navigate = useCallback<Navigate>(
+    (id, focus) => setRoute((r) => ({ id, focus, seq: r.seq + 1 })),
+    [],
+  );
 
   return (
-    <DesktopShell activeId={activeId} onSelect={setActiveId} tagline={active.tagline}>
-      <Suspense fallback={null}>{renderPage(activeId, setActiveId)}</Suspense>
-    </DesktopShell>
+    <SecurityProvider>
+      <DesktopShell activeId={route.id} onSelect={navigate} tagline={moduleMap[route.id].tagline}>
+        <Suspense fallback={<p className="page-loading">Loading</p>}>{renderPage(route, navigate)}</Suspense>
+      </DesktopShell>
+    </SecurityProvider>
   );
 }
 

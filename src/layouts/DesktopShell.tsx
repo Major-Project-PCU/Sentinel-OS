@@ -1,44 +1,81 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../components/icons";
 import { modules, type ModuleId } from "../features/modules/moduleRegistry";
-import { useSecurityScore } from "../hooks/useSecurity";
-import { postureLabel } from "../utils/securityEvents";
+import type { Navigate } from "../features/modules/navigation";
+import { useSecurity } from "../stores/security";
+import { postureLabel, worstOpenSeverity } from "../utils/securityEvents";
 
-function useSessionClock() {
+function useNow(intervalMs: number) {
   const [now, setNow] = useState(() => Date.now());
-  const [start] = useState(() => Date.now());
-
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
     return () => window.clearInterval(id);
-  }, []);
+  }, [intervalMs]);
+  return now;
+}
 
-  const elapsed = Math.floor((now - start) / 1000);
-  const h = String(Math.floor(elapsed / 3600)).padStart(2, "0");
-  const m = String(Math.floor((elapsed % 3600) / 60)).padStart(2, "0");
-  const s = String(elapsed % 60).padStart(2, "0");
+// The clock and session timer tick every second in their own components, so
+// the rest of the shell does not re-render with them.
+function Clock() {
+  const now = useNow(1000);
+  return (
+    <span className="strip-clock">
+      {new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+    </span>
+  );
+}
 
-  return {
-    clock: new Date(now).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }),
-    session: `${h}:${m}:${s}`,
-  };
+function SessionTimer() {
+  const [start] = useState(() => Date.now());
+  const elapsed = Math.floor((useNow(1000) - start) / 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    <span className="rail-posture-session">
+      session {pad(Math.floor(elapsed / 3600))}:{pad(Math.floor((elapsed % 3600) / 60))}:{pad(elapsed % 60)}
+    </span>
+  );
 }
 
 interface DesktopShellProps {
   activeId: ModuleId;
-  onSelect: (id: ModuleId) => void;
+  onSelect: Navigate;
   tagline: string;
   children: ReactNode;
 }
 
 export function DesktopShell({ activeId, onSelect, tagline, children }: DesktopShellProps) {
-  const { clock, session } = useSessionClock();
-  const { score } = useSecurityScore();
+  const { score, events } = useSecurity();
   const active = modules.find((m) => m.id === activeId)!;
+  const openCount = score?.openEvents ?? 0;
+  const worst = worstOpenSeverity(events ?? []);
+
+  const stageRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const firstRender = useRef(true);
+
+  // A new page starts at the top, and screen-reader users hear its name.
+  useEffect(() => {
+    stageRef.current?.scrollTo({ top: 0 });
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    headingRef.current?.focus({ preventScroll: true });
+  }, [activeId]);
+
+  const railButton = (id: ModuleId, icon: ReactNode, label: string, badge?: ReactNode) => (
+    <button
+      key={id}
+      type="button"
+      className={id === activeId ? "rail-item is-active" : "rail-item"}
+      aria-current={id === activeId ? "page" : undefined}
+      onClick={() => onSelect(id)}
+    >
+      {icon}
+      <span className="rail-label">{label}</span>
+      {badge}
+    </button>
+  );
 
   return (
     <div className="shell">
@@ -51,63 +88,61 @@ export function DesktopShell({ activeId, onSelect, tagline, children }: DesktopS
           </div>
         </div>
 
-        <nav className="rail-nav">
+        <nav className="rail-nav" aria-label="Modules">
           {modules
             .filter((m) => m.id !== "settings")
-            .map((m) => (
-              <button
-                key={m.id}
-                className={m.id === activeId ? "rail-item is-active" : "rail-item"}
-                aria-current={m.id === activeId ? "page" : undefined}
-                onClick={() => onSelect(m.id)}
-              >
-                <Icon name={m.icon} />
-                <span>{m.label}</span>
-              </button>
-            ))}
+            .map((m) =>
+              railButton(
+                m.id,
+                <Icon name={m.icon} />,
+                m.label,
+                m.id === "security-events" && openCount > 0 ? (
+                  <span className={`rail-badge sev-text-${worst ?? "low"}`} aria-label={`${openCount} open`}>
+                    {openCount}
+                  </span>
+                ) : undefined,
+              ),
+            )}
         </nav>
 
         <div className="rail-foot">
-          <button
-            className={activeId === "settings" ? "rail-item is-active" : "rail-item"}
-            aria-current={activeId === "settings" ? "page" : undefined}
-            onClick={() => onSelect("settings")}
-          >
-            <Icon name="gear" />
-            <span>Settings</span>
-          </button>
+          {railButton("settings", <Icon name="gear" />, "Settings")}
 
-          <div className="rail-posture">
+          <button type="button" className="rail-posture" onClick={() => onSelect("security-center")}>
             <span className={score ? `posture-dot level-${score.level}` : "posture-dot"} />
-            <div>
-              <div className="rail-posture-label">
+            <span>
+              <span className="rail-posture-label">
                 {score ? `Score ${score.score}, ${postureLabel(score.level)}` : "Checking"}
-              </div>
-              <div className="rail-posture-session">session {session}</div>
-            </div>
-          </div>
+              </span>
+              <SessionTimer />
+            </span>
+          </button>
         </div>
       </aside>
 
       <div className="workspace">
         <header className="strip">
           <div>
-            <h1>{active.label}</h1>
+            <h1 ref={headingRef} tabIndex={-1}>
+              {active.label}
+            </h1>
             <p>{tagline}</p>
           </div>
           <div className="strip-right">
-            <span className="strip-posture">
-              {score
-                ? score.openEvents === 0
-                  ? "no open events"
-                  : `${score.openEvents} open ${score.openEvents === 1 ? "event" : "events"}`
-                : "checking"}
-            </span>
-            <span className="strip-clock">{clock}</span>
+            {score && openCount > 0 ? (
+              <button type="button" className="strip-posture is-link" onClick={() => onSelect("security-events")}>
+                {openCount} open {openCount === 1 ? "event" : "events"}
+              </button>
+            ) : (
+              <span className="strip-posture">{score ? "No open events" : "Checking"}</span>
+            )}
+            <Clock />
           </div>
         </header>
 
-        <main className="stage">{children}</main>
+        <main className="stage" ref={stageRef}>
+          {children}
+        </main>
       </div>
     </div>
   );

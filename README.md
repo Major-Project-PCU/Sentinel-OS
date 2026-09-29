@@ -13,7 +13,7 @@ Everything runs on your machine. Nothing is uploaded, and there is no account, c
 | Desktop shell and navigation | Working |
 | Security Center (live CPU, memory, disk, explainable security score) | Working |
 | System Monitor (history charts, refresh control) | Working |
-| Process Manager (search, sort, details) | Working |
+| Process Manager (search, sort, details, digital signatures) | Working |
 | Network Monitor (connections, filters, summary) | Working |
 | Security Events (detection rules, evidence, review workflow) | Working |
 | Threat Scanner (file and folder scan, SHA-256, disguised-file checks) | Working |
@@ -103,7 +103,7 @@ The interface can only call a short, explicit list of read-only Rust commands. R
 | Layer | Technology |
 |---|---|
 | Desktop shell | Tauri 2 |
-| Native and system code | Rust, `sysinfo`, `netstat2`, `sha2` |
+| Native and system code | Rust, `sysinfo`, `netstat2`, `sha2`, `windows` (WinVerifyTrust), Tauri dialog plugin |
 | Interface | React 19, TypeScript, Vite |
 | Styling | Plain CSS with design tokens |
 | Charts | Recharts |
@@ -119,7 +119,7 @@ The original plan listed Tailwind CSS and shadcn/ui. They are not installed yet.
 - **Evidence, not accusations.** Every detection shows its reasons and says that suspicious does not mean malicious. Severity levels are LOW, MEDIUM, HIGH and CRITICAL. The app never says "malware".
 - **Rules, not guesses.** Detection is deterministic and every rule is documented. The planned AI will only explain evidence and never run commands.
 - **Safe scanning.** The file scanner is read-only, refuses network paths, does not follow links and stays inside fixed limits.
-- **Least privilege.** One Tauri permission (`core:default`) and a strict Content Security Policy.
+- **Least privilege.** Two Tauri permissions (`core:default` and `dialog:allow-open` for the folder picker) and a strict Content Security Policy.
 
 Details in the [security model](docs/security/security-model.md).
 
@@ -137,7 +137,7 @@ flowchart LR
     D --> E[Security event]
 ```
 
-Example indicators: a Windows system program name running from the wrong folder, programs running from temporary folders, Office starting a command shell, connections to the internet on unusual ports, double file extensions, and Windows programs disguised as pictures. Checking digital signatures is still to do.
+Example indicators: a Windows system program name running from the wrong folder, programs running from temporary folders, Office starting a command shell, connections to the internet on unusual ports, double file extensions, and Windows programs disguised as pictures. Digital signatures are checked locally with Windows' own `WinVerifyTrust`.
 
 ## Team and branches
 

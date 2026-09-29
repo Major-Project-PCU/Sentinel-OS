@@ -21,10 +21,13 @@ pub fn set_event_status(state: State<AppState>, id: String, status: EventStatus)
     lock(&state.security).events.set_status(&id, status)
 }
 
-/// Runs the process and network rules once, right now.
+/// Runs the process and network rules once, right now. Off the main thread,
+/// because the first pass also checks signatures and can take seconds.
 #[tauri::command]
-pub fn run_detection(state: State<AppState>) -> DetectionRun {
-    detect_now(&state)
+pub async fn run_detection(app: AppHandle) -> Result<DetectionRun, AppError> {
+    tauri::async_runtime::spawn_blocking(move || detect_now(&app.state::<AppState>()))
+        .await
+        .map_err(|_| AppError::new("detection_failed", "The check stopped unexpectedly. Try again."))
 }
 
 #[tauri::command]
@@ -35,6 +38,41 @@ pub fn get_security_score(state: State<AppState>) -> PostureScore {
 #[tauri::command]
 pub fn get_scan_history(state: State<AppState>) -> Vec<ScanReport> {
     lock(&state.security).scans.iter().cloned().collect()
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanSuggestion {
+    pub label: &'static str,
+    pub path: String,
+}
+
+/// Common places worth scanning that exist on this machine. Desktop and
+/// Documents may be redirected into OneDrive, so both locations are tried.
+#[tauri::command]
+pub fn get_scan_suggestions() -> Vec<ScanSuggestion> {
+    let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
+    let home = env("USERPROFILE");
+    let onedrive = env("OneDrive");
+
+    let first_existing = |relative: &str| -> Option<String> {
+        [home.as_deref(), onedrive.as_deref()]
+            .into_iter()
+            .flatten()
+            .map(|root| format!("{}\\{relative}", root.trim_end_matches('\\')))
+            .find(|p| std::path::Path::new(p).is_dir())
+    };
+
+    let mut out = Vec::new();
+    for (label, relative) in [("Downloads", "Downloads"), ("Desktop", "Desktop"), ("Documents", "Documents")] {
+        if let Some(path) = first_existing(relative) {
+            out.push(ScanSuggestion { label, path });
+        }
+    }
+    if let Some(temp) = env("TEMP").filter(|t| std::path::Path::new(t).is_dir()) {
+        out.push(ScanSuggestion { label: "Temporary files", path: temp });
+    }
+    out
 }
 
 /// Scans a file or folder chosen by the user. Runs off the main thread, and

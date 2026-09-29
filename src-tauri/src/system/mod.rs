@@ -1,6 +1,7 @@
 pub mod history;
 pub mod models;
 pub mod processes;
+pub mod signature;
 
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;

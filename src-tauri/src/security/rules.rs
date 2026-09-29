@@ -10,6 +10,7 @@ use std::net::IpAddr;
 
 use crate::network::models::{AddressScope, ConnectionInfo};
 use crate::system::models::ProcessInfo;
+use crate::system::signature::{is_windows_system_path, SignatureStatus};
 
 use super::models::{EventType, Fact, Finding, Indicator};
 
@@ -249,6 +250,16 @@ fn short(text: &str, max: usize) -> String {
 }
 
 /// `parent` must already be checked to be the real parent (see `analyze_processes`).
+pub fn signature_text(status: Option<SignatureStatus>) -> &'static str {
+    match status {
+        Some(SignatureStatus::Signed) => "Signed, trusted by Windows",
+        Some(SignatureStatus::Unsigned) => "No embedded signature",
+        Some(SignatureStatus::Untrusted) => "Signature present but not trusted",
+        Some(SignatureStatus::Unknown) => "Could not be checked",
+        None => "Not checked yet",
+    }
+}
+
 pub fn analyze_process(p: &ProcessInfo, parent: Option<&ProcessInfo>) -> Option<Finding> {
     let name = p.name.to_lowercase();
     let mut indicators = Vec::new();
@@ -276,6 +287,22 @@ pub fn analyze_process(p: &ProcessInfo, parent: Option<&ProcessInfo>) -> Option<
                 "Runs from a Downloads, Desktop or Public folder.",
             )),
             PathZone::Normal => {}
+        }
+    }
+
+    if let (Some(path), Some(signature)) = (&p.exe_path, p.signature) {
+        match signature {
+            SignatureStatus::Untrusted => indicators.push(indicator(
+                "process.untrusted_signature",
+                35,
+                "Has a digital signature that Windows does not trust, which can mean the file was altered.",
+            )),
+            SignatureStatus::Unsigned if !is_windows_system_path(path) => indicators.push(indicator(
+                "process.unsigned",
+                10,
+                "Has no embedded digital signature, so its publisher cannot be confirmed.",
+            )),
+            _ => {}
         }
     }
 
@@ -333,6 +360,7 @@ pub fn analyze_process(p: &ProcessInfo, parent: Option<&ProcessInfo>) -> Option<
         Fact::new("Path", p.exe_path.clone().unwrap_or_else(|| "Not available".into())),
         Fact::new("User", p.user.clone().unwrap_or_else(|| "Not available".into())),
         Fact::new("CPU", format!("{:.1}%", p.cpu_percent)),
+        Fact::new("Signature", signature_text(p.signature)),
     ];
     if let Some(parent) = parent {
         facts.push(Fact::new("Parent", format!("{} (PID {})", parent.name, parent.pid)));
@@ -345,6 +373,7 @@ pub fn analyze_process(p: &ProcessInfo, parent: Option<&ProcessInfo>) -> Option<
         fingerprint: format!("proc:{}:{}:{}", p.pid, p.start_time, name),
         event_type: EventType::Process,
         subject: format!("{} (PID {})", p.name, p.pid),
+        pid: Some(p.pid),
         indicators,
         facts,
     })
@@ -477,6 +506,7 @@ pub fn analyze_connections(connections: &[ConnectionInfo], processes: &[ProcessI
             fingerprint,
             event_type: EventType::Network,
             subject,
+            pid: c.pid,
             indicators,
             facts,
         });
@@ -489,6 +519,7 @@ pub fn analyze_connections(connections: &[ConnectionInfo], processes: &[ProcessI
                 fingerprint: format!("net-many:{pid}"),
                 event_type: EventType::Network,
                 subject: format!("{name} (PID {pid})"),
+                pid: Some(pid),
                 indicators: vec![indicator(
                     "network.many_connections",
                     15,
@@ -523,6 +554,8 @@ pub struct FileFacts {
     pub sha256: Option<String>,
     pub modified_ms: Option<u64>,
     pub created_ms: Option<u64>,
+    /// Checked only for Windows programs.
+    pub signature: Option<SignatureStatus>,
 }
 
 pub fn analyze_file(f: &FileFacts) -> Option<Finding> {
@@ -582,6 +615,22 @@ pub fn analyze_file(f: &FileFacts) -> Option<Finding> {
         }
     }
 
+    if f.is_program {
+        match f.signature {
+            Some(SignatureStatus::Untrusted) => indicators.push(indicator(
+                "file.untrusted_signature",
+                35,
+                "Has a digital signature that Windows does not trust, which can mean the file was altered.",
+            )),
+            Some(SignatureStatus::Unsigned) if !is_windows_system_path(&f.path) => indicators.push(indicator(
+                "file.unsigned_program",
+                10,
+                "Is a Windows program with no embedded digital signature, so its publisher cannot be confirmed.",
+            )),
+            _ => {}
+        }
+    }
+
     if let Some(word) = SUSPICIOUS_NAME_WORDS.iter().find(|w| lower_name.contains(**w)) {
         indicators.push(indicator(
             "file.suspicious_name",
@@ -603,6 +652,9 @@ pub fn analyze_file(f: &FileFacts) -> Option<Finding> {
             if f.is_program { "Windows program" } else { "Not a Windows program" },
         ),
     ];
+    if f.is_program {
+        facts.push(Fact::new("Signature", signature_text(f.signature)));
+    }
     if let Some(hash) = &f.sha256 {
         facts.push(Fact::new("SHA-256", hash.clone()));
     }
@@ -612,6 +664,7 @@ pub fn analyze_file(f: &FileFacts) -> Option<Finding> {
         fingerprint: format!("file:{}:{identity}", normalize(&f.path)),
         event_type: EventType::File,
         subject: f.name.clone(),
+        pid: None,
         indicators,
         facts,
     })
@@ -632,6 +685,7 @@ mod tests {
             user: None,
             start_time: 1000,
             command_line: None,
+            signature: None,
         }
     }
 
@@ -820,6 +874,52 @@ mod tests {
         );
     }
 
+    #[test]
+    fn untrusted_signature_is_serious_on_its_own() {
+        let mut p = proc(10, "tool.exe");
+        p.exe_path = Some("C:\\Program Files\\Tool\\tool.exe".into());
+        p.signature = Some(SignatureStatus::Untrusted);
+        let f = analyze_process(&p, None).unwrap();
+        assert_eq!(ids(&f), vec!["process.untrusted_signature"]);
+        assert!(super::super::scoring::severity_for(35).is_some());
+    }
+
+    #[test]
+    fn unsigned_alone_is_below_the_report_threshold() {
+        let mut p = proc(10, "tool.exe");
+        p.exe_path = Some("C:\\Program Files\\Tool\\tool.exe".into());
+        p.signature = Some(SignatureStatus::Unsigned);
+        let f = analyze_process(&p, None).unwrap();
+        assert_eq!(super::super::scoring::score(&f.indicators), 10);
+        assert!(super::super::scoring::severity_for(10).is_none());
+    }
+
+    #[test]
+    fn unsigned_in_temp_adds_up() {
+        let mut p = proc(10, "x.exe");
+        p.exe_path = Some("C:\\Users\\Me\\AppData\\Local\\Temp\\x.exe".into());
+        p.signature = Some(SignatureStatus::Unsigned);
+        let f = analyze_process(&p, None).unwrap();
+        assert_eq!(ids(&f), vec!["process.temp_location", "process.unsigned"]);
+        assert_eq!(super::super::scoring::score(&f.indicators), 35);
+    }
+
+    #[test]
+    fn catalog_signed_windows_files_are_not_called_unsigned() {
+        let windir = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".into());
+        let mut p = proc(10, "notepad.exe");
+        p.exe_path = Some(format!("{windir}\\System32\\notepad.exe"));
+        p.signature = Some(SignatureStatus::Unsigned);
+        assert!(analyze_process(&p, None).is_none());
+    }
+
+    #[test]
+    fn process_findings_carry_the_pid() {
+        let mut p = proc(42, "x.exe");
+        p.exe_path = Some("C:\\Windows\\Temp\\x.exe".into());
+        assert_eq!(analyze_process(&p, None).unwrap().pid, Some(42));
+    }
+
     // --- network ---------------------------------------------------------
 
     #[test]
@@ -921,6 +1021,7 @@ mod tests {
             sha256: Some("abc".into()),
             modified_ms: None,
             created_ms: None,
+            signature: None,
         }
     }
 
@@ -979,6 +1080,26 @@ mod tests {
     fn right_to_left_override_is_flagged() {
         let f = analyze_file(&file("C:\\Users\\Me\\Documents\\invoice\u{202e}fdp.exe")).unwrap();
         assert!(ids(&f).contains(&"file.right_to_left_override"));
+    }
+
+    #[test]
+    fn unsigned_program_in_downloads_is_low() {
+        let mut facts = file("C:\\Users\\Me\\Downloads\\setup.exe");
+        facts.is_program = true;
+        facts.signature = Some(SignatureStatus::Unsigned);
+        let f = analyze_file(&facts).unwrap();
+        assert_eq!(ids(&f), vec!["file.executable_in_user_folder", "file.unsigned_program"]);
+        assert_eq!(super::super::scoring::score(&f.indicators), 20);
+    }
+
+    #[test]
+    fn signed_program_in_downloads_stays_quiet() {
+        let mut facts = file("C:\\Users\\Me\\Downloads\\setup.exe");
+        facts.is_program = true;
+        facts.signature = Some(SignatureStatus::Signed);
+        let f = analyze_file(&facts).unwrap();
+        assert!(super::super::scoring::severity_for(super::super::scoring::score(&f.indicators)).is_none());
+        assert!(f.facts.iter().any(|x| x.value == "Signed, trusted by Windows"));
     }
 
     #[test]

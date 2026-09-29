@@ -95,6 +95,13 @@ sequenceDiagram
 | Errors | `src-tauri/src/error.rs` | One error shape for everything. |
 | State | `src-tauri/src/lib.rs` | `AppState`, shared by all commands. |
 
+## Frontend state
+
+- **One security feed.** `src/stores/security.tsx` polls events and the score once for the whole app. The rail badge, Security Center, Process Manager, Network Monitor and Security Events all read it, so marking an event reviewed updates every screen at once.
+- **One refresh setting.** `src/stores/refreshInterval.ts` is a small shared store. Changing the interval in Settings or System Monitor applies everywhere immediately and is remembered.
+- **Navigation with a target.** `navigate(page, { eventId })` or `navigate(page, { pid })` opens a page with something already selected. That is how the Security Center opens an event, and an event jumps to its process.
+- **Polling rules.** `usePolling` never runs two calls at once, pauses while the window is hidden, and `await refresh()` always returns data newer than the request. If a refresh fails but older data exists, pages keep showing it with a "live updates paused" notice.
+
 ## Shared state and threads
 
 Several things happen at once, so shared data is protected.
@@ -159,6 +166,8 @@ flowchart LR
 - The **event store** de-duplicates, tracks Open, Reviewed and Dismissed, and re-opens a dismissed event only if it gets worse.
 - The **Security Center score** is `100` minus a fixed penalty per open event, so anyone can check the arithmetic.
 - A file scan runs on a **worker thread** and holds the security lock only at the end, so the window never freezes.
+- **Signatures** are checked in the detection pass, outside any lock, and cached. The process list only reads the cache.
+- Heavy commands (process list, connections, detection, scans) are `async` and run on background threads. Tauri would otherwise run them on the window's main thread.
 
 Details: [Detection rules](../security/detection-rules.md).
 

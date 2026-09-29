@@ -108,6 +108,7 @@ mod tests {
             title: String::new(),
             description: String::new(),
             subject: String::new(),
+            pid: None,
             indicators: vec![],
             facts: vec![],
             status: EventStatus::Open,

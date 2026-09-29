@@ -17,8 +17,8 @@ cd ..
 
 Expected result today:
 
-- `npm test`: 4 test files, 37 tests, all passing.
-- `cargo test`: 104 tests passing, 1 ignored (the live detection report).
+- `npm test`: 7 test files, 50 tests, all passing.
+- `cargo test`: 118 tests passing, 1 ignored (the live detection report).
 - `tsc` and `cargo check`: no output or "Finished", no errors.
 
 Run all of it before every commit.
@@ -41,6 +41,9 @@ Files are next to the code, named `*.test.ts`.
 | `utils/format.test.ts` | Bytes, percentages, uptime and start-time formatting. |
 | `utils/processTable.test.ts` | Searching and sorting processes, tie-breaking, no mutation. |
 | `utils/connectionTable.test.ts` | Filters, search, sorting, IPv6 formatting, summary counts. |
+| `utils/errors.test.ts` | Error text from Rust rejections, `Error` objects and odd values. |
+| `stores/refreshInterval.test.ts` | Only offered intervals accepted; every subscriber notified once per change. |
+| `components/SortHeader.test.ts` | Sorting toggles and natural directions. |
 | `utils/securityEvents.test.ts` | Event filters, worst-first sorting, severity counts, wording (never says malware), relative time. |
 
 ### Writing one
@@ -84,6 +87,7 @@ Tests live at the bottom of each file in a `#[cfg(test)] mod tests` block.
 | `system` | Disk totals ignore removable drives, never underflow, live reading is plausible. |
 | `system::processes` | CPU scaling and clamping, command-line joining and safe truncation, live list contains this process. |
 | `network` | IPv4, IPv6 and IPv4-mapped classification, range boundaries, live listing has unique ids. |
+| `system::signature` | Every `WinVerifyTrust` result mapped correctly (missing files are "could not check", not "untrusted"); this test binary is unsigned; a Microsoft binary is signed; cache re-checks changed files. |
 | `security::rules` | Every rule twice: the case it must catch and the harmless case it must not (genuine system programs, Downloads installers, plain PowerShell, reused parent PIDs). |
 | `security::scoring` | Exact severity boundaries, score cap, confidence, explanation wording. |
 | `security::store` | De-duplication, dismissed stays dismissed, reopen when worse, capacity, ids never reused. |

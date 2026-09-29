@@ -7,6 +7,7 @@ import type {
   SecurityEvent,
   Severity,
 } from "../services/securityApi";
+import type { SignatureStatus } from "../services/systemApi";
 
 export const SEVERITY_ORDER: Severity[] = ["critical", "high", "medium", "low"];
 
@@ -96,6 +97,44 @@ export function countBySeverity(events: SecurityEvent[]): Record<Severity, numbe
   const counts: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0 };
   for (const e of events) counts[e.severity] += 1;
   return counts;
+}
+
+/** Open events keyed by PID, keeping the worst one per process. */
+export function openEventsByPid(events: SecurityEvent[]): Map<number, SecurityEvent> {
+  const map = new Map<number, SecurityEvent>();
+  for (const e of events) {
+    if (e.status !== "open" || e.pid === null) continue;
+    const existing = map.get(e.pid);
+    if (!existing || SEVERITY_ORDER.indexOf(e.severity) < SEVERITY_ORDER.indexOf(existing.severity)) {
+      map.set(e.pid, e);
+    }
+  }
+  return map;
+}
+
+/** The worst severity among open events, or null when nothing is open. */
+export function worstOpenSeverity(events: SecurityEvent[]): Severity | null {
+  let worst: Severity | null = null;
+  for (const e of events) {
+    if (e.status !== "open") continue;
+    if (worst === null || SEVERITY_ORDER.indexOf(e.severity) < SEVERITY_ORDER.indexOf(worst)) worst = e.severity;
+  }
+  return worst;
+}
+
+export function signatureText(status: SignatureStatus | null): string {
+  switch (status) {
+    case "signed":
+      return "Signed, trusted by Windows";
+    case "unsigned":
+      return "No embedded signature";
+    case "untrusted":
+      return "Signature present but not trusted";
+    case "unknown":
+      return "Could not be checked";
+    default:
+      return "Not checked yet";
+  }
 }
 
 export function relativeTime(thenMs: number, nowMs: number): string {

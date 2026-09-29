@@ -1,14 +1,11 @@
-import { getSecurityEvents, getSecurityScore } from "../services/securityApi";
-import { usePolling } from "./usePolling";
-
-const SECURITY_REFRESH_MS = 5000;
+import { useSecurity } from "../stores/security";
 
 export function useSecurityEvents() {
-  const { data, error, refresh } = usePolling(getSecurityEvents, SECURITY_REFRESH_MS);
-  return { events: data, error, refresh };
+  const { events, error, refresh } = useSecurity();
+  return { events, error, refresh };
 }
 
 export function useSecurityScore() {
-  const { data, error, refresh } = usePolling(getSecurityScore, SECURITY_REFRESH_MS);
-  return { score: data, error, refresh };
+  const { score, error, refresh } = useSecurity();
+  return { score, error, refresh };
 }

@@ -11,6 +11,7 @@ use sha2::{Digest, Sha256};
 
 use crate::error::AppError;
 use crate::security::rules::FileFacts;
+use crate::system::signature;
 
 const READ_BUFFER_BYTES: usize = 64 * 1024;
 const MAX_ERRORS_KEPT: usize = 20;
@@ -235,6 +236,8 @@ pub fn scan(target: &Path, limits: &ScanLimits, mut on_file: impl FnMut(FileFact
             None
         };
 
+        let signature = is_program.then(|| signature::verify(&display(&path)));
+
         stats.files_scanned += 1;
         on_file(FileFacts {
             path: display(&path),
@@ -248,6 +251,7 @@ pub fn scan(target: &Path, limits: &ScanLimits, mut on_file: impl FnMut(FileFact
             sha256,
             modified_ms: to_ms(meta.modified()),
             created_ms: to_ms(meta.created()),
+            signature,
         });
     }
 

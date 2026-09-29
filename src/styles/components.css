@@ -1,0 +1,295 @@
+/* Shared interaction pieces: badges, chips, detail panels, notices, settings. */
+
+/* The heading takes focus after navigation so screen readers announce the
+   page. It is not interactive, so it draws no focus ring. */
+.strip h1:focus,
+.strip h1:focus-visible {
+  outline: none;
+}
+
+.page-loading {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fog);
+}
+
+/* Rail */
+
+.rail-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-badge {
+  min-width: 20px;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 9px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.sev-text-low {
+  color: var(--sev-low);
+}
+
+.sev-text-medium {
+  color: var(--sev-medium);
+}
+
+.sev-text-high {
+  color: var(--sev-high);
+}
+
+.sev-text-critical {
+  color: var(--sev-critical);
+}
+
+button.rail-posture {
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+button.rail-posture:hover {
+  background: var(--line-soft);
+}
+
+.rail-posture .rail-posture-label,
+.rail-posture .rail-posture-session {
+  display: block;
+}
+
+.strip-posture.is-link {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: transparent;
+  color: var(--paper-dim);
+  cursor: pointer;
+  font-size: 11.5px;
+}
+
+.strip-posture.is-link:hover {
+  border-color: var(--signal);
+  color: var(--paper);
+}
+
+/* Tables */
+
+.cell-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.sev-compact {
+  min-width: 0;
+  padding: 0 5px;
+  font-size: 9.5px;
+  line-height: 15px;
+}
+
+.tag-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.sig-flag {
+  font-size: 11px;
+  color: var(--sev-high);
+  white-space: nowrap;
+}
+
+.pm-table tbody tr.is-muted td {
+  color: var(--fog);
+}
+
+.pm-table tbody tr.is-muted .pm-name {
+  color: var(--paper-dim);
+}
+
+/* Toolbars and chips */
+
+.toolbar-end {
+  margin-left: auto;
+}
+
+.chip {
+  padding: 4px 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--paper-dim);
+  cursor: pointer;
+  font-size: 12px;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: var(--signal);
+  color: var(--paper);
+}
+
+.chip:disabled {
+  color: var(--fog-dim);
+  cursor: default;
+}
+
+.scan-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.finding-link {
+  margin-left: auto;
+}
+
+.summary-link {
+  font-size: 12px;
+  color: var(--fog);
+  text-align: left;
+}
+
+.summary-link:hover {
+  color: var(--signal);
+}
+
+/* Detail panel */
+
+.detail-close {
+  float: right;
+  margin: -2px 0 8px 12px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fog);
+  cursor: pointer;
+  font-size: 11.5px;
+}
+
+.detail-close:hover {
+  color: var(--paper);
+  border-color: #33445c;
+}
+
+.detail-flag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: -6px 0 12px;
+}
+
+.detail-flag .text-link {
+  white-space: nowrap;
+}
+
+/* Notices */
+
+.stale-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 2px solid var(--sev-medium);
+  background: rgba(217, 165, 68, 0.07);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--paper-dim);
+}
+
+/* Section heading used inside pages */
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--paper-dim);
+}
+
+/* Settings */
+
+.settings {
+  gap: 34px;
+  max-width: 760px;
+}
+
+.settings-heading {
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--paper);
+}
+
+.setting-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.setting-name {
+  font-size: 13.5px;
+  color: var(--paper);
+}
+
+.setting-help {
+  margin: 4px 0 0;
+  max-width: 56ch;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--fog);
+}
+
+.settings-prose {
+  margin: 0;
+}
+
+.setting-value {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--paper-dim);
+}
+
+/* .pm-detail is declared later in App.css with the same specificity, so the
+   wider event panel needs both classes to win. */
+.pm-detail.ev-detail {
+  flex-basis: 360px;
+}
+
+@media (max-width: 1020px) {
+  .pm-detail.ev-detail {
+    flex-basis: 300px;
+  }
+
+  .setting-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+}

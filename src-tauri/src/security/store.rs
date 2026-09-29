@@ -57,6 +57,7 @@ impl EventStore {
             existing.description = description;
             existing.indicators = finding.indicators.clone();
             existing.facts = finding.facts.clone();
+            existing.pid = finding.pid;
             existing.last_seen_ms = now_ms;
             existing.occurrences += 1;
             return Recorded::Updated;
@@ -86,6 +87,7 @@ impl EventStore {
             title: title_for(finding, severity),
             description,
             subject: finding.subject.clone(),
+            pid: finding.pid,
             indicators: finding.indicators.clone(),
             facts: finding.facts.clone(),
             status: EventStatus::Open,
@@ -150,6 +152,7 @@ mod tests {
             fingerprint: fp.to_string(),
             event_type: EventType::Process,
             subject: "x.exe (PID 1)".to_string(),
+            pid: Some(1),
             indicators: weights
                 .iter()
                 .map(|w| Indicator {
@@ -271,6 +274,7 @@ mod tests {
         assert_eq!(json["status"], "open");
         assert_eq!(json["source"], "security_engine");
         assert_eq!(json["firstSeenMs"], 100);
+        assert_eq!(json["pid"], 1);
         assert_eq!(json["indicators"][0]["weight"], 25);
         assert_eq!(json["facts"][0]["label"], "PID");
         assert!(json.get("fingerprint").is_none(), "internal keys must not leak to the UI");
