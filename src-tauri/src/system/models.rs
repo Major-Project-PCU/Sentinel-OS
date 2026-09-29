@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+use super::signature::SignatureStatus;
+
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct AppInfo {
@@ -65,4 +67,6 @@ pub struct ProcessInfo {
     /// Unix seconds.
     pub start_time: u64,
     pub command_line: Option<String>,
+    /// `None` until the background check has looked at this file.
+    pub signature: Option<SignatureStatus>,
 }

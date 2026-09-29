@@ -7,7 +7,7 @@ What SentinelOS can and cannot do, how it protects itself, and the rules every c
 1. **Local first.** No cloud, no accounts, no analytics. Nothing leaves the machine.
 2. **Read-only by default.** Every command reads information. None deletes, kills, edits or downloads anything.
 3. **Confirmation for anything risky.** When actions arrive (ending a process, deleting a file), they will need an explicit click from the user.
-4. **Evidence, not accusations.** A detection is a suspicion with reasons, never a verdict.
+4. **Evidence, not accusations.** A detection is a suspicion with reasons, never a verdict. The rules are listed in [Detection rules](detection-rules.md).
 5. **Least privilege.** The app only asks for the permissions it uses.
 6. **Honest interface.** If something is not measured yet, the screen says so.
 
@@ -17,8 +17,9 @@ What SentinelOS can and cannot do, how it protects itself, and the rules every c
 |---|---|
 | CPU, memory, disk, uptime | Read |
 | Process list (name, PID, user, path, command line) | Read |
+| Digital signatures of programs | Read, locally only (no revocation or network lookups) |
 | Network connection table | Read |
-| Files | No access |
+| Files | Read-only, and only when you scan a path you typed (see [file scanner safety](#file-scanner-safety)) |
 | Registry | No access |
 | Firewall, antivirus, services | No access |
 | Running shell commands | Not possible |
@@ -34,7 +35,7 @@ The frontend can only call Rust functions listed in `src-tauri/src/lib.rs`. Anyt
 
 ### 2. Tauri capabilities (permissions)
 
-`src-tauri/capabilities/default.json` grants the main window only `core:default`. The opener plugin, which can open links and files, was **removed** because nothing used it. Before adding a plugin or permission, write down what needs it.
+`src-tauri/capabilities/default.json` grants the main window `core:default` and `dialog:allow-open` only. The dialog permission lets the Threat Scanner show the Windows folder and file picker; it cannot save, write or read files by itself. The opener plugin, which can open links and files, was **removed** because nothing used it. Before adding a plugin or permission, write down what needs it.
 
 ### 3. Content Security Policy (CSP)
 
@@ -68,6 +69,19 @@ Fonts come from npm packages and ship inside the app. Earlier versions loaded fo
 - History is capped at one hour, so memory does not grow forever.
 - Command lines are cut at 512 characters.
 - Polling pauses while the window is hidden and never overlaps.
+
+## File scanner safety
+
+The Threat Scanner is the only feature that reads your files, so it has its own rules.
+
+- **Read-only.** Files are opened for reading. They are never changed, moved, renamed, quarantined, deleted or uploaded.
+- **You choose the path.** Nothing is scanned in the background.
+- **No network paths.** `\\server\share`, `//server`, device paths (`\\.\`, `\\?\`) and paths that resolve to a network location are refused. Opening a network path makes Windows send your credentials to that server, which a security tool must never do because of a pasted string.
+- **Full local paths only.** Relative paths (`..\..\`) are refused. The path is resolved to its real location before anything is read, so `..` tricks do not escape the folder you meant.
+- **Links are not followed.** Symbolic links and junctions are skipped and counted, so a link cannot lead the scan outside the folder you chose or into a loop.
+- **Bounded work.** At most 5,000 files, 10 levels of subfolders, 256 MB per hashed file and 1 GB hashed in total. One scan at a time. The report says when a limit stopped the scan.
+- **Nothing executes.** Files are hashed and their first two bytes are read. They are never opened by another program or run.
+- **Untrusted content.** File names can contain invisible characters that disguise extensions. They are displayed as data and checked by a rule; they are never interpreted as instructions.
 
 ## What the data can reveal
 
@@ -119,7 +133,7 @@ Bad wording:
 | Limitation | Notes |
 |---|---|
 | Installer is not code-signed | Windows SmartScreen will warn. Signing needs a certificate. |
-| No signature or reputation checks yet | Planned with the detection engine. |
+| No signature or reputation checks yet | Rules cannot tell whether a program is digitally signed, and hashes are not compared with any database. See [Detection rules](detection-rules.md#limits-worth-knowing). |
 | Some processes hide details | Windows restricts access. Shown as "Not available". |
 | Network view is a snapshot | Very short-lived connections between refreshes can be missed. |
 | `style-src 'unsafe-inline'` | Needed by the chart library. |

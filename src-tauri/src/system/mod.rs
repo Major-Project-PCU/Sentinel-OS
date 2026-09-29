@@ -1,6 +1,7 @@
 pub mod history;
 pub mod models;
 pub mod processes;
+pub mod signature;
 
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
@@ -20,7 +21,7 @@ pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-fn now_ms() -> u64 {
+pub(crate) fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)

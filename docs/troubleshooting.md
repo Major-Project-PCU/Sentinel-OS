@@ -153,6 +153,50 @@ The process ended after the connection list was read, or Windows does not allow 
 
 Hidden on purpose. See [Using SentinelOS](user-guide/using-sentinelos.md#process-manager).
 
+### Security Events is empty
+
+Nothing running matched a detection rule. That is normal on a healthy machine. To see the page work, scan a folder containing a file named `invoice.pdf.exe` (an empty file is enough). See [Detection rules](security/detection-rules.md).
+
+### An event is flagged but the program is fine
+
+Rules look for patterns, and legitimate software sometimes matches one. Open the event, read the reasons, and choose **Dismiss**. It stays hidden unless it later scores worse. If a rule is often wrong, tell the team so its weight can be tuned.
+
+### A process shows "Not checked yet" for its signature
+
+Signatures are checked in the background every 15 seconds, up to 400 new programs at a time. Wait a moment, or press **Check now** on Security Events.
+
+### Lots of Windows programs show "No embedded signature"
+
+Normal. Windows signs most of its own files in a separate catalog, which SentinelOS does not read yet. Those files are never flagged for it.
+
+### "Choose folder" does nothing in the browser
+
+The picker is a native Windows dialog and only works inside the SentinelOS window, not at `http://localhost:3000`.
+
+### My events disappeared after restarting
+
+Events and scan history are kept in memory until the app closes. Saving them comes with Phase 10.
+
+### Threat Scanner says "Network and device paths are not scanned"
+
+The path starts with `\\` or `//`. Scanning network locations could make Windows send your login details to another machine, so SentinelOS refuses. Copy the files to a local drive and scan there.
+
+### Threat Scanner says "Use a full path"
+
+Type the whole path starting with a drive letter, such as `C:\Users\you\Downloads`. In File Explorer, click the address bar, copy, and paste. Relative paths such as `Downloads` or `..\folder` are not accepted.
+
+### The scan says it stopped at its size limit
+
+A scan covers up to 5,000 files and 10 levels of subfolders. Scan a smaller or more specific folder.
+
+### The scan lists "access denied" files
+
+Windows did not allow SentinelOS to read those files. They are skipped and listed. Running as Administrator can reveal more, but you do not need to.
+
+### A scan says "A scan is already running"
+
+Only one scan runs at a time. Wait for the first to finish.
+
 ---
 
 ## Git problems

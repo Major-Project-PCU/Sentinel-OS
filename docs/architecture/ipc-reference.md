@@ -2,6 +2,10 @@
 
 Every Rust command the frontend can call. "IPC" means the message passing between the interface and the Rust core. All commands are **read-only**.
 
+## Threads
+
+Commands that read the whole process table, list connections, run detection or scan files are `async` and do their work on a background thread, so the window never stutters. The others return instantly from memory.
+
 ## How to call a command
 
 Never call `invoke` from a page. Use the wrapper in `src/services/systemApi.ts`:
@@ -27,6 +31,8 @@ Commands that can fail reject with this shape:
 | Code | Meaning |
 |---|---|
 | `network_unavailable` | Windows did not return the list of network connections. |
+| `processes_failed` | The process list could not be read. |
+| `detection_failed` | A detection check stopped unexpectedly. |
 
 `usePolling` already turns any rejection into a readable string, so pages do not parse it themselves.
 
@@ -118,14 +124,17 @@ interface ProcessInfo {
   user: string | null;
   startTime: number;         // Unix seconds, 0 if unknown
   commandLine: string | null; // cut at 512 characters
+  signature: SignatureStatus | null; // null until checked in the background
 }
+
+type SignatureStatus = "signed" | "unsigned" | "untrusted" | "unknown";
 ```
 
 Notes:
 
 - The "System Idle Process" (PID 0) is excluded because its CPU figure is unused time.
 - `cpuPercent` needs two calls to be meaningful. The first call after startup reads 0.
-- Signature status is not included yet. It arrives with the detection engine.
+- `signature` comes from a cache filled by the background detection pass. See [Detection rules: digital signatures](../security/detection-rules.md#digital-signatures).
 
 ---
 
@@ -168,6 +177,157 @@ Address scope meanings:
 IPv4 addresses wrapped in IPv6 (`::ffff:1.2.3.4`) are judged as IPv4.
 
 If a socket belongs to several processes, the lowest PID is reported.
+
+---
+
+## Security commands
+
+Types for these live in `src/services/securityApi.ts`. See [Detection rules](../security/detection-rules.md) for what the scores mean.
+
+```ts
+type Severity = "low" | "medium" | "high" | "critical";
+type EventStatus = "open" | "reviewed" | "dismissed";
+type EventType = "process_anomaly" | "network_anomaly" | "file_anomaly";
+type Confidence = "low" | "medium" | "high";
+type Assessment = "suspicious" | "likelySuspicious" | "highRisk";
+
+interface Indicator { id: string; description: string; weight: number }
+interface Fact { label: string; value: string }
+
+interface SecurityEvent {
+  id: string;               // "evt-000001", never reused
+  eventType: EventType;
+  severity: Severity;
+  score: number;            // 20 to 100
+  confidence: Confidence;
+  assessment: Assessment;   // there is no "malicious" value on purpose
+  source: string;           // "security_engine"
+  title: string;
+  description: string;      // full explanation, ends with the caveat sentence
+  subject: string;          // e.g. "svchost.exe (PID 4820)"
+  pid: number | null;       // the process involved, if any; used for cross-links
+  indicators: Indicator[];  // every reason and its weight
+  facts: Fact[];            // the evidence
+  status: EventStatus;
+  firstSeenMs: number;
+  lastSeenMs: number;
+  occurrences: number;
+}
+```
+
+### `get_security_events`
+
+All events, most recently seen first. The Security Events page sorts and filters them again on the frontend.
+
+- **Rust:** `commands/security.rs`
+- **TypeScript:** `getSecurityEvents(): Promise<SecurityEvent[]>`
+- **Arguments:** none
+- **Errors:** none
+
+### `set_event_status`
+
+Marks an event Open, Reviewed or Dismissed.
+
+- **TypeScript:** `setEventStatus(id: string, status: EventStatus): Promise<void>`
+- **Errors:** `event_not_found` if the id no longer exists (for example after the list was trimmed).
+
+### `run_detection`
+
+Runs the process and network rules once, immediately, including signature checks for programs not seen before. The same thing also runs on its own every 15 seconds.
+
+- **TypeScript:** `runDetection(): Promise<DetectionRun>`
+- **Errors:** `detection_failed`
+
+```ts
+interface DetectionRun { created: number; updated: number; openEvents: number }
+```
+
+### `get_security_score`
+
+The Security Center score, with the arithmetic behind it.
+
+- **TypeScript:** `getSecurityScore(): Promise<PostureScore>`
+- **Errors:** none
+
+```ts
+type PostureLevel = "good" | "fair" | "poor" | "atRisk";
+
+interface PostureScore {
+  score: number;            // 0 to 100
+  level: PostureLevel;
+  openEvents: number;
+  factors: { label: string; count: number; pointsLost: number }[];
+  summary: string;
+}
+```
+
+### `scan_path`
+
+Scans one file or folder. Runs on a worker thread so the window stays responsive. Only one scan can run at a time.
+
+- **Rust:** `commands/security.rs`, using `filesystem/scanner.rs`
+- **TypeScript:** `scanPath(path: string): Promise<ScanReport>`
+- **Arguments:** `path`, a full local path such as `C:\Users\you\Downloads`. Surrounding quotes and spaces are removed.
+- **Read-only:** files are opened for reading only.
+
+Errors:
+
+| Code | Meaning |
+|---|---|
+| `path_empty` | Nothing was entered. |
+| `path_invalid` | The path contains a null character. |
+| `path_network_not_allowed` | A `\\server\share`, `//`, or device path (`\\.\`, `\\?\`), or a path that resolves to one. Refused so a pasted string cannot make Windows contact another machine. |
+| `path_not_absolute` | The path does not start with a drive letter. |
+| `path_not_found` | Nothing exists at that path. |
+| `path_denied` | Windows does not allow access. |
+| `path_unreadable` | Some other problem reading the path. |
+| `scan_in_progress` | Another scan is still running. |
+| `scan_failed` | The scan thread stopped unexpectedly. |
+
+Limits per scan: 5,000 files, 10 levels of subfolders, no hashing of files over 256 MB, and at most 1 GB read in total. Links and junctions are not followed. When a limit is hit, the report says so.
+
+```ts
+interface FileFinding {
+  path: string; name: string; size: number;
+  sha256: string | null;          // null if the file was too large or the read budget ran out
+  modifiedMs: number | null; createdMs: number | null;
+  score: number; severity: Severity; confidence: Confidence; assessment: Assessment;
+  indicators: Indicator[]; description: string;
+  eventId: string | null;         // the security event this created or refreshed
+}
+
+interface ScanReport {
+  id: string;                     // "scan-0001"
+  target: string;
+  startedMs: number; durationMs: number;
+  filesScanned: number; filesSkipped: number;   // skipped = links not followed
+  bytesHashed: number;
+  hashBudgetReached: boolean;     // some files were not hashed
+  truncated: boolean;             // a file or depth limit stopped the scan early
+  findingsTotal: number;
+  findings: FileFinding[];        // highest score first, at most 200
+  errors: string[];               // up to 20, such as "path: access denied"
+  eventsCreated: number;
+}
+```
+
+### `get_scan_suggestions`
+
+Common folders worth scanning that exist on this machine: Downloads, Desktop, Documents (also looked for inside OneDrive) and the temporary folder.
+
+- **TypeScript:** `getScanSuggestions(): Promise<{ label: string; path: string }[]>`
+- **Errors:** none
+
+### Folder and file picker
+
+The Threat Scanner's "Choose folder" and "Choose file" buttons use Tauri's dialog plugin (`@tauri-apps/plugin-dialog`, `open()`). The only permission granted is `dialog:allow-open`. The chosen path goes through `scan_path` and all its checks like a typed path.
+
+### `get_scan_history`
+
+The last 20 scan reports, newest first, kept in memory until the app closes.
+
+- **TypeScript:** `getScanHistory(): Promise<ScanReport[]>`
+- **Errors:** none
 
 ---
 
