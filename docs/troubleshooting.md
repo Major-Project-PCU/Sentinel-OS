@@ -1,0 +1,191 @@
+# Troubleshooting
+
+Find your symptom, then follow the fix. Commands are for Windows PowerShell.
+
+## Contents
+
+- [Setup and build problems](#setup-and-build-problems)
+- [Problems when running the app](#problems-when-running-the-app)
+- [Data looks wrong or missing](#data-looks-wrong-or-missing)
+- [Git problems](#git-problems)
+- [Still stuck?](#still-stuck)
+
+---
+
+## Setup and build problems
+
+### `cargo` or `rustc` is not recognised
+
+Rust is not installed, or PowerShell was open during installation.
+
+1. Install Rust from <https://rustup.rs>.
+2. Close **all** PowerShell windows and open a new one.
+3. Run `cargo --version`.
+
+### `link.exe not found` or "linker `link.exe` failed"
+
+The Microsoft C++ Build Tools are missing.
+
+1. Install **Build Tools for Visual Studio** from <https://visualstudio.microsoft.com/visual-cpp-build-tools/>.
+2. Tick **Desktop development with C++**.
+3. Restart the PC and retry.
+
+### `Port 3000 is already in use`
+
+Full message: `Error: Port 3000 is already in use` followed by `The "beforeDevCommand" terminated with a non-zero status code`.
+
+An earlier `npm run tauri dev` left its dev server running. Find and stop it:
+
+```powershell
+Get-NetTCPConnection -LocalPort 3000 -State Listen |
+  ForEach-Object { Get-CimInstance Win32_Process -Filter "ProcessId=$($_.OwningProcess)" |
+    Select-Object ProcessId, Name, CommandLine }
+```
+
+If the command line points at this project's `vite.js`, stop it (replace `1234` with the ProcessId shown):
+
+```powershell
+Stop-Process -Id 1234
+```
+
+Port 3000 is fixed on purpose because Tauri expects it. Only stop a process you recognise.
+
+### `failed to read plugin permissions ... The system cannot find the path specified`
+
+The build cache remembers an old folder path. This happens after **moving or renaming the project folder**. The cache is safe to delete because it is rebuilt. From the project root:
+
+```powershell
+cd src-tauri
+cargo clean
+cd ..
+```
+
+The next build is slow again, then normal.
+
+### `npm install` fails or hangs
+
+- Check your internet connection and any company proxy.
+- Delete `node_modules` and try again:
+
+```powershell
+Remove-Item -Recurse -Force node_modules
+npm install
+```
+
+This only removes downloaded libraries; your code is untouched.
+
+### First `npm run tauri dev` seems frozen
+
+The first Rust compile downloads and builds several hundred libraries and takes 3 to 10 minutes. Wait for `Running target\debug\sentinel-os.exe`.
+
+### `Command get_xyz not found`
+
+A Rust command is missing from the list in `src-tauri/src/lib.rs`. Add it to `tauri::generate_handler![...]` and let the app rebuild. See [Adding a feature](development/adding-a-feature.md#step-4-register).
+
+### TypeScript error after changing a Rust struct
+
+The Rust `models.rs` and the TypeScript interface in `src/services/systemApi.ts` must match. Rust `snake_case` becomes `camelCase` in TypeScript.
+
+---
+
+## Problems when running the app
+
+### `invoke` is undefined or "Cannot read properties of undefined"
+
+The full text is usually `TypeError: Cannot read properties of undefined (reading 'invoke')`, shown on a page as "Couldn't reach the Rust backend".
+
+You opened <http://localhost:3000> in Chrome or Edge. The Rust commands only exist inside the SentinelOS window. Close the browser tab and use the window that `npm run tauri dev` opens.
+
+(The message appearing in a browser is expected. It proves the error handling works.)
+
+### The window is blank or white
+
+1. Make sure WebView2 is installed (see [setup](development/setup.md#5-webview2)).
+2. Look at the terminal for red errors.
+3. Right-click the window, choose **Inspect**, and read the Console tab. In development, a Content Security Policy message means a new external resource was added. Bundle it instead of loading it from the internet.
+
+### The app window opens somewhere off screen
+
+Uncommon, but Windows can restore a window to a monitor that is no longer connected. Select the app in the taskbar, press `Alt+Space`, choose **Move**, then press an arrow key and move the mouse.
+
+### Live reload stopped working
+
+Stop with `Ctrl+C` and run `npm run tauri dev` again.
+
+### The app is slow or uses a lot of CPU
+
+- Set **Refresh** on the System Monitor page to 5 s.
+- Debug builds (`tauri dev`) are much slower than release builds. Judge performance on `npm run tauri build`.
+
+### Windows Defender or SmartScreen warns about the installer
+
+The installer is unsigned. See [Build and deploy: code signing](development/build-and-deploy.md#code-signing).
+
+---
+
+## Data looks wrong or missing
+
+### CPU shows 0% just after launch
+
+CPU is measured as a change over time. It settles within a second or two.
+
+### A process shows "Not available" for its path or command line
+
+Windows restricts access to system processes for normal users. This is expected. Running as Administrator reveals more.
+
+### Memory in SentinelOS differs from Task Manager
+
+Task Manager may show "in use" differently (it can treat cached memory separately). SentinelOS reports the operating system's used-memory counter. The numbers should be close, not identical.
+
+### Disk total is smaller than my drives added together
+
+Removable drives (USB sticks, card readers) are excluded on purpose. Network drives may also be excluded depending on how Windows reports them.
+
+### A connection I saw in another tool is missing
+
+The Network Monitor is a snapshot every few seconds. Connections that open and close between refreshes are not captured.
+
+### A connection shows "Unknown" process
+
+The process ended after the connection list was read, or Windows does not allow reading its name. Refresh and it usually resolves.
+
+### The process list does not show "System Idle Process"
+
+Hidden on purpose. See [Using SentinelOS](user-guide/using-sentinelos.md#process-manager).
+
+---
+
+## Git problems
+
+### `error: failed to push some refs`
+
+Someone pushed first. Run `git pull`, fix any conflicts, then push again. Never use `--force` to make it go through.
+
+### I committed a file I should not have
+
+If it has **not been pushed**, tell a teammate or ask before rewriting history. If it contains a secret and **was pushed**, treat the secret as leaked, replace it, and tell the team.
+
+### I am on the wrong branch
+
+```powershell
+git status
+git branch
+git checkout feature/system-core
+```
+
+If you have uncommitted changes and Git refuses to switch, commit them first or ask for help. Do not delete files to get around it.
+
+### Line ending warnings ("LF will be replaced by CRLF")
+
+Harmless on Windows. Git is converting line endings.
+
+---
+
+## Still stuck?
+
+1. Copy the **exact** error text.
+2. Note the command you ran and the folder you ran it in.
+3. Run `git status` and `git branch`.
+4. Ask the team, or open an issue with all three.
+
+Screenshots of the Process Manager or Network Monitor can include private information such as file paths and addresses. Check them before sharing.
