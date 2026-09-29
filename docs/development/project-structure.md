@@ -1,0 +1,115 @@
+# Project structure
+
+A map of the repository. Paths are relative to the project root.
+
+```
+sentinel-OS/
+|-- README.md                  Project overview
+|-- CONTRIBUTING.md            How to contribute
+|-- SECURITY.md                How to report a vulnerability
+|-- CHANGELOG.md               What changed in each version
+|-- package.json               JavaScript dependencies and npm scripts
+|-- vite.config.ts             Frontend dev server settings (port 3000)
+|-- tsconfig.json              TypeScript settings
+|-- index.html                 The single HTML page the app loads
+|-- docs/                      This documentation
+|-- public/                    Static files copied as they are
+|-- src/                       FRONTEND (React + TypeScript)
+`-- src-tauri/                 BACKEND (Rust + Tauri)
+```
+
+## Frontend: `src/`
+
+```
+src/
+|-- main.tsx                   Entry point. Loads fonts and mounts <App />.
+|-- App.tsx                    Chooses which page to show for the selected menu item.
+|-- App.css                    All styles (plain CSS using design tokens).
+|-- styles/
+|   `-- tokens.css             Colours, fonts and radii used everywhere.
+|-- layouts/
+|   `-- DesktopShell.tsx       The left rail, top strip and page area.
+|-- pages/                     One file per screen.
+|   |-- SecurityCenter.tsx
+|   |-- SystemMonitor.tsx
+|   |-- ProcessManager.tsx
+|   |-- NetworkMonitor.tsx
+|   |-- Settings.tsx
+|   `-- ModuleStub.tsx         Placeholder used by pages not built yet.
+|-- components/                Small reusable pieces.
+|   |-- icons.tsx              The line icons.
+|   |-- MetricRow.tsx          A label + bar + value row.
+|   |-- HistoryChart.tsx       A Recharts area chart.
+|   `-- Segmented.tsx          A row of toggle buttons.
+|-- features/modules/
+|   `-- moduleRegistry.ts      The list of pages: name, icon, description.
+|-- hooks/                     Reusable React logic.
+|   |-- usePolling.ts          Call a function every N seconds, safely.
+|   |-- useRefreshInterval.ts  The user's chosen refresh speed.
+|   |-- useSystemStats.ts      Latest CPU/memory/disk reading.
+|   `-- useAppInfo.ts          App name and version.
+|-- services/
+|   `-- systemApi.ts           Every call to Rust, with TypeScript types.
+`-- utils/                     Plain functions, easy to test.
+    |-- format.ts              Turn numbers into "12.4 GB", "3h 5m", etc.
+    |-- processTable.ts        Filter and sort processes.
+    `-- connectionTable.ts     Filter, sort and summarise connections.
+```
+
+Test files sit next to the code they test and end in `.test.ts`.
+
+### Rules of thumb
+
+- **A page never calls `invoke` directly.** It uses a hook, and the hook uses a function from `services/systemApi.ts`. This keeps Rust calls in one place.
+- **Logic goes in `utils/`, not in components.** Pure functions are easy to test.
+- **Colours come from `tokens.css`.** Do not type hex colours into components (the charts are the one exception, because the chart library needs literal values).
+
+## Backend: `src-tauri/`
+
+```
+src-tauri/
+|-- Cargo.toml                 Rust dependencies and package info
+|-- tauri.conf.json            Window, security policy and bundle settings
+|-- capabilities/
+|   `-- default.json           What the frontend is permitted to do
+|-- icons/                     App icons used by the installer
+`-- src/
+    |-- main.rs                Starts the app (do not put logic here)
+    |-- lib.rs                 Wires everything together and lists the commands
+    |-- error.rs               The error type sent back to the frontend
+    |-- commands/              The thin layer the frontend can call
+    |   |-- app.rs             get_app_info
+    |   |-- system.rs          get_system_stats, get_system_history
+    |   |-- processes.rs       get_processes
+    |   `-- network.rs         get_connections
+    |-- system/                CPU, memory, disk, processes
+    |   |-- mod.rs             Reads the numbers and runs the 1-second sampler
+    |   |-- history.rs         The bounded one-hour history
+    |   |-- processes.rs       Reads the process list
+    |   `-- models.rs          The data shapes sent to the frontend
+    `-- network/               Network connections
+        |-- mod.rs             Reads connections and classifies addresses
+        `-- models.rs          The data shapes sent to the frontend
+```
+
+### How the Rust layers relate
+
+```
+commands/   ->   system/ or network/   ->   Windows
+(boundary)       (real work)                (through libraries)
+```
+
+- **`commands/`** is deliberately thin. A command locks some shared state, calls a function elsewhere and returns the result. This is the only surface the frontend can touch.
+- **`system/` and `network/`** hold the real logic and the unit tests.
+- **`models.rs`** files define the structs that become JSON. Their field names must match the TypeScript interfaces in `services/systemApi.ts`.
+
+## Generated folders (never edit, never commit)
+
+| Folder | Created by | Contains |
+|---|---|---|
+| `node_modules/` | `npm install` | JavaScript libraries |
+| `dist/` | `npm run build` | The built frontend |
+| `src-tauri/target/` | `cargo` | Rust build output and installers |
+| `src-tauri/gen/` | Tauri | Generated schema files |
+
+They are listed in `.gitignore`.

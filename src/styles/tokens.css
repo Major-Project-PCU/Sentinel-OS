@@ -1,0 +1,24 @@
+:root {
+  --ink: #0a0f16;
+  --panel: #0e1520;
+  --panel-raised: #121b27;
+  --line: #212d3d;
+  --line-soft: #182230;
+  --fog: #7c899c;
+  --fog-dim: #4d5868;
+  --paper: #e8ecf3;
+  --paper-dim: #b7c0cd;
+  --signal: #3fb6ac;
+  --signal-dim: rgba(63, 182, 172, 0.14);
+  --sev-medium: #d9a544;
+  --sev-high: #d97a3f;
+  --sev-critical: #d9534f;
+
+  --font-ui: "Hanken Grotesk", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+
+  color-scheme: dark;
+}
