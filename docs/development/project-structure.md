@@ -26,7 +26,8 @@ src/
 |-- App.tsx                    Chooses which page to show for the selected menu item.
 |-- App.css                    All styles (plain CSS using design tokens).
 |-- styles/
-|   `-- tokens.css             Colours, fonts and radii used everywhere.
+|   |-- tokens.css             Colours, fonts and radii used everywhere.
+|   `-- security.css           Styles for severity tags, events and the scanner.
 |-- layouts/
 |   `-- DesktopShell.tsx       The left rail, top strip and page area.
 |-- pages/                     One file per screen.
@@ -34,26 +35,32 @@ src/
 |   |-- SystemMonitor.tsx
 |   |-- ProcessManager.tsx
 |   |-- NetworkMonitor.tsx
+|   |-- SecurityEvents.tsx
+|   |-- ThreatScanner.tsx
 |   |-- Settings.tsx
 |   `-- ModuleStub.tsx         Placeholder used by pages not built yet.
 |-- components/                Small reusable pieces.
 |   |-- icons.tsx              The line icons.
 |   |-- MetricRow.tsx          A label + bar + value row.
 |   |-- HistoryChart.tsx       A Recharts area chart.
-|   `-- Segmented.tsx          A row of toggle buttons.
+|   |-- Segmented.tsx          A row of toggle buttons.
+|   `-- SeverityTag.tsx        LOW / MEDIUM / HIGH / CRITICAL label.
 |-- features/modules/
 |   `-- moduleRegistry.ts      The list of pages: name, icon, description.
 |-- hooks/                     Reusable React logic.
 |   |-- usePolling.ts          Call a function every N seconds, safely.
 |   |-- useRefreshInterval.ts  The user's chosen refresh speed.
 |   |-- useSystemStats.ts      Latest CPU/memory/disk reading.
+|   |-- useSecurity.ts         Security events and the score.
 |   `-- useAppInfo.ts          App name and version.
 |-- services/
-|   `-- systemApi.ts           Every call to Rust, with TypeScript types.
+|   |-- systemApi.ts           System, process and network calls, with types.
+|   `-- securityApi.ts         Security events, score and scanner calls, with types.
 `-- utils/                     Plain functions, easy to test.
     |-- format.ts              Turn numbers into "12.4 GB", "3h 5m", etc.
     |-- processTable.ts        Filter and sort processes.
-    `-- connectionTable.ts     Filter, sort and summarise connections.
+    |-- connectionTable.ts     Filter, sort and summarise connections.
+    `-- securityEvents.ts      Filter, sort and word security events.
 ```
 
 Test files sit next to the code they test and end in `.test.ts`.
@@ -81,15 +88,25 @@ src-tauri/
     |   |-- app.rs             get_app_info
     |   |-- system.rs          get_system_stats, get_system_history
     |   |-- processes.rs       get_processes
-    |   `-- network.rs         get_connections
+    |   |-- network.rs         get_connections
+    |   `-- security.rs        Events, score, detection and scanning
     |-- system/                CPU, memory, disk, processes
     |   |-- mod.rs             Reads the numbers and runs the 1-second sampler
     |   |-- history.rs         The bounded one-hour history
     |   |-- processes.rs       Reads the process list
     |   `-- models.rs          The data shapes sent to the frontend
-    `-- network/               Network connections
-        |-- mod.rs             Reads connections and classifies addresses
-        `-- models.rs          The data shapes sent to the frontend
+    |-- network/               Network connections
+    |   |-- mod.rs             Reads connections and classifies addresses
+    |   `-- models.rs          The data shapes sent to the frontend
+    |-- security/              Detection
+    |   |-- rules.rs           Every detection rule (pure functions)
+    |   |-- scoring.rs         Score, severity, confidence, explanation text
+    |   |-- store.rs           Event store: de-duplication and status
+    |   |-- posture.rs         The Security Center score
+    |   |-- scan.rs            Runs a scan and records events
+    |   `-- models.rs          Event, indicator and finding types
+    `-- filesystem/            Files
+        `-- scanner.rs         Path validation, bounded walk, SHA-256
 ```
 
 ### How the Rust layers relate

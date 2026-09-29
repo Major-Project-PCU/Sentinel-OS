@@ -16,13 +16,14 @@ Welcome. This folder explains everything about SentinelOS, from "what is this?" 
 | Understand how the pieces fit together | [Architecture: overview](architecture/overview.md) |
 | Look up a Rust command the frontend can call | [Architecture: IPC reference](architecture/ipc-reference.md) |
 | Understand what SentinelOS can and cannot do to your PC | [Security: security model](security/security-model.md) |
+| See exactly why something gets flagged, or add a rule | [Security: detection rules](security/detection-rules.md) |
 | Run or write tests | [Testing: testing guide](testing/testing-guide.md) |
 | Fix an error | [Troubleshooting](troubleshooting.md) |
 | See what is built and what is next | [Roadmap](roadmap.md) |
 
 ## A 60-second summary
 
-SentinelOS is a **desktop app for Windows** that shows you what your computer is doing: how busy it is, which programs are running, and which programs are talking to the network. Later versions will also scan files, flag suspicious behaviour and explain it with a local AI assistant.
+SentinelOS is a **desktop app for Windows** that shows you what your computer is doing: how busy it is, which programs are running, and which programs are talking to the network. It flags suspicious behaviour using plain, listed rules, scans folders for disguised files, and explains every flag. A local AI assistant that helps explain findings is planned.
 
 It is built with:
 
@@ -43,6 +44,9 @@ Everything runs on your machine. Nothing is sent to the internet.
 | **IPC** | "Inter-process communication". The messages that travel between the frontend and the Rust core when a command is called. |
 | **Telemetry** | Measurements about the computer, such as CPU percentage. |
 | **PID** | Process ID. The number Windows gives each running program. |
+| **Indicator** | One reason something was flagged, such as "runs from a temporary folder". |
+| **Security event** | A record that something matched the detection rules, with its reasons and evidence. |
+| **SHA-256** | A fingerprint of a file's contents. The same file always gives the same fingerprint. |
 | **Socket / connection** | One open network link between a program and something else. |
 | **Crate** | A Rust library. |
 | **Hook** | A React function whose name starts with `use`. It holds state or behaviour shared by screens. |

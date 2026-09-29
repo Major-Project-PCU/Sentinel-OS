@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "../components/icons";
 import { modules, type ModuleId } from "../features/modules/moduleRegistry";
+import { useSecurityScore } from "../hooks/useSecurity";
+import { postureLabel } from "../utils/securityEvents";
 
 function useSessionClock() {
   const [now, setNow] = useState(() => Date.now());
@@ -35,6 +37,7 @@ interface DesktopShellProps {
 
 export function DesktopShell({ activeId, onSelect, tagline, children }: DesktopShellProps) {
   const { clock, session } = useSessionClock();
+  const { score } = useSecurityScore();
   const active = modules.find((m) => m.id === activeId)!;
 
   return (
@@ -75,9 +78,11 @@ export function DesktopShell({ activeId, onSelect, tagline, children }: DesktopS
           </button>
 
           <div className="rail-posture">
-            <span className="posture-dot" />
+            <span className={score ? `posture-dot level-${score.level}` : "posture-dot"} />
             <div>
-              <div className="rail-posture-label">Scoring pending</div>
+              <div className="rail-posture-label">
+                {score ? `Score ${score.score}, ${postureLabel(score.level)}` : "Checking"}
+              </div>
               <div className="rail-posture-session">session {session}</div>
             </div>
           </div>
@@ -91,7 +96,13 @@ export function DesktopShell({ activeId, onSelect, tagline, children }: DesktopS
             <p>{tagline}</p>
           </div>
           <div className="strip-right">
-            <span className="strip-posture">scoring pending</span>
+            <span className="strip-posture">
+              {score
+                ? score.openEvents === 0
+                  ? "no open events"
+                  : `${score.openEvents} open ${score.openEvents === 1 ? "event" : "events"}`
+                : "checking"}
+            </span>
             <span className="strip-clock">{clock}</span>
           </div>
         </header>

@@ -4,6 +4,8 @@ import { DesktopShell } from "./layouts/DesktopShell";
 import { SecurityCenter } from "./pages/SecurityCenter";
 import { ProcessManager } from "./pages/ProcessManager";
 import { NetworkMonitor } from "./pages/NetworkMonitor";
+import { SecurityEvents } from "./pages/SecurityEvents";
+import { ThreatScanner } from "./pages/ThreatScanner";
 import { Settings } from "./pages/Settings";
 import { ModuleStub } from "./pages/ModuleStub";
 import { moduleMap, type ModuleId } from "./features/modules/moduleRegistry";
@@ -13,16 +15,20 @@ const SystemMonitor = lazy(() =>
   import("./pages/SystemMonitor").then((m) => ({ default: m.SystemMonitor })),
 );
 
-function renderPage(id: ModuleId) {
+function renderPage(id: ModuleId, navigate: (id: ModuleId) => void) {
   switch (id) {
     case "security-center":
-      return <SecurityCenter />;
+      return <SecurityCenter onNavigate={navigate} />;
     case "system-monitor":
       return <SystemMonitor />;
     case "process-manager":
       return <ProcessManager />;
     case "network-monitor":
       return <NetworkMonitor />;
+    case "security-events":
+      return <SecurityEvents />;
+    case "threat-scanner":
+      return <ThreatScanner />;
     case "settings":
       return <Settings />;
     default:
@@ -36,7 +42,7 @@ function App() {
 
   return (
     <DesktopShell activeId={activeId} onSelect={setActiveId} tagline={active.tagline}>
-      <Suspense fallback={null}>{renderPage(activeId)}</Suspense>
+      <Suspense fallback={null}>{renderPage(activeId, setActiveId)}</Suspense>
     </DesktopShell>
   );
 }

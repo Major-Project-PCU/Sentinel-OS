@@ -25,22 +25,26 @@ A tour of every screen, what the numbers mean, and what is not built yet.
 
 | Page | Status |
 |---|---|
-| Security Center | Working. Live CPU, memory and disk. The security score is not built yet. |
+| Security Center | Working. Live CPU, memory and disk, plus a security score you can check by hand. |
 | System Monitor | Working. Live values, history charts, refresh control. |
 | Process Manager | Working. Every running process, searchable and sortable. |
 | Network Monitor | Working. Every open connection, searchable, filterable and sortable. |
-| Threat Scanner, Security Events, Secure Files, Sentinel AI, Terminal | Placeholders. Each page says which development phase will build it. |
+| Security Events | Working. Everything the detection rules flagged, with the reasons. |
+| Threat Scanner | Working. Scans a file or folder you choose. |
+| Secure Files, Sentinel AI, Terminal | Placeholders. Each page says which development phase will build it. |
 | Settings | Shows the app name, version and platform. |
 
 ## Security Center
 
 The home page.
 
-- The large heading says "Security scoring pending". That is deliberate. A security score needs the detection engine, which is not built yet, and SentinelOS will not invent a number. The dial stays empty until there is real evidence to score.
+- The heading says how many **open security events** there are. The **dial** shows the security score out of 100.
+- The score is simple arithmetic: 100 minus a fixed number of points for each open event (Critical 30, High 20, Medium 10, Low 4). The list under the heading shows exactly where the points went. Mark an event reviewed or dismissed and the points come back.
+- A score of 100 does **not** mean the computer is safe. It means nothing matched the rules SentinelOS runs.
 - The three bars show **CPU**, **Memory** and **Disk** right now.
   - The bar turns **orange** above 85% and **red** above 95%.
   - "Memory 12.4 GB of 16.0 GB" means 12.4 GB is in use out of 16 GB installed.
-- **Network** shows "no data" here. Use the Network Monitor page for connections.
+- **Open events** lists the most serious open events. **View all** opens the Security Events page.
 
 ## System Monitor
 
@@ -95,7 +99,47 @@ Lists the network connections Windows currently has open, like the `netstat` com
 
 This page only **observes**. It reads the list Windows already keeps. It never looks inside network traffic, and it cannot block or change anything.
 
-A connection to the internet is normal (your browser, updates, chat apps). It is not a warning by itself. Flagging genuinely unusual connections comes with the detection engine.
+A connection to the internet is normal (your browser, updates, chat apps). It is not a warning by itself. Unusual ones, such as a program from a temporary folder talking to the internet, appear on the Security Events page instead.
+
+## Security Events
+
+Every time something matches a detection rule, it becomes an **event** here. SentinelOS checks the running programs and network connections every 15 seconds. **Check now** does it immediately.
+
+- **Severity** is LOW, MEDIUM, HIGH or CRITICAL. The word is always written out, not only shown as a colour.
+- Click an event to open the detail panel:
+  - The **wording** ("Suspicious", "Likely suspicious" or "High risk") and how many independent reasons agree.
+  - A plain-language **explanation** of why it was flagged.
+  - **Why it was flagged**: each reason with its points. The points add up to the score.
+  - **Evidence**: the process, path, user, connection or file hash behind it.
+- **Mark reviewed** means you looked at it. **Dismiss** means you do not want to see it again unless it gets worse. **Reopen** puts it back.
+- The filters show Open, Closed or All events, one severity, or a text search.
+
+SentinelOS never says a program is "malware". A flagged item is suspicious, not proven harmful, and many normal programs trip a rule now and then. Every rule is listed in [Detection rules](../security/detection-rules.md).
+
+Events are kept while the app is open. They are not saved to disk yet.
+
+## Threat Scanner
+
+Checks files for signs of disguise. It never changes, moves, deletes or uploads anything.
+
+1. Type or paste the **full path** of a file or folder, for example `C:\Users\you\Downloads`. You can copy a folder path from File Explorer's address bar.
+2. Choose **Scan**. Large folders can take a minute.
+3. Read the result.
+
+**What it checks:** a name like `invoice.pdf.exe`; a Windows program pretending to be a picture or document; programs and scripts in temporary folders; hidden programs; names containing words like `keygen`; and the invisible character that reverses a file name to hide `.exe`.
+
+**What it reports:** how many files were scanned, and for each flagged file the reasons, its size, dates and **SHA-256** fingerprint. Each flagged file also becomes a security event.
+
+**Good to know**
+
+- Only **local paths** work. Network paths (`\\server\share`) and relative paths (`Downloads`) are refused with a message saying why.
+- A scan covers up to **5,000 files** and 10 levels of subfolders. The result tells you if it stopped early.
+- Shortcuts and junctions are **not followed**, so a scan stays inside the folder you chose. The result says how many were skipped.
+- Files Windows will not let SentinelOS read are listed as "access denied".
+- Scanning the same folder again updates existing events instead of adding duplicates. If a file changes, it counts as a new finding.
+- The recent-scans list on the right lasts until you close the app.
+
+Nothing flagged does not prove a file is safe. It means no rule matched.
 
 ## Settings
 
@@ -103,7 +147,7 @@ Shows the application name, version and platform. More options will appear as fe
 
 ## Privacy in one paragraph
 
-Everything SentinelOS shows is read from your own computer and displayed on your own computer. It makes no requests to the internet, has no analytics and uploads nothing. Fonts are bundled inside the app rather than downloaded.
+Everything SentinelOS shows is read from your own computer and displayed on your own computer. It makes no requests to the internet, has no analytics and uploads nothing, including the files you scan. Fonts are bundled inside the app rather than downloaded.
 
 ## Getting help
 

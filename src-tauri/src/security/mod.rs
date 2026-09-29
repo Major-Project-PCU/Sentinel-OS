@@ -1,0 +1,168 @@
+pub mod models;
+pub mod posture;
+pub mod rules;
+pub mod scan;
+pub mod scoring;
+pub mod store;
+
+use std::collections::VecDeque;
+
+use serde::Serialize;
+
+use crate::network::models::ConnectionInfo;
+use crate::system::models::ProcessInfo;
+use crate::system::{lock, now_ms};
+use crate::AppState;
+
+use scan::ScanReport;
+use store::{EventStore, Recorded, EVENT_CAPACITY};
+
+/// Everything the security engine remembers. Held in memory until Phase 10.
+pub struct SecurityState {
+    pub events: EventStore,
+    /// Newest first.
+    pub scans: VecDeque<ScanReport>,
+    pub next_scan_id: u32,
+}
+
+impl SecurityState {
+    pub fn new() -> Self {
+        Self {
+            events: EventStore::new(EVENT_CAPACITY),
+            scans: VecDeque::new(),
+            next_scan_id: 0,
+        }
+    }
+}
+
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DetectionRun {
+    pub created: u32,
+    pub updated: u32,
+    pub open_events: u32,
+}
+
+/// Judges the given snapshot of processes and connections.
+pub fn detect(
+    processes: &[ProcessInfo],
+    connections: &[ConnectionInfo],
+    events: &mut EventStore,
+    now_ms: u64,
+) -> DetectionRun {
+    let mut run = DetectionRun {
+        created: 0,
+        updated: 0,
+        open_events: 0,
+    };
+
+    let findings = rules::analyze_processes(processes)
+        .into_iter()
+        .chain(rules::analyze_connections(connections, processes));
+
+    for finding in findings {
+        match events.record(&finding, now_ms) {
+            Recorded::Created => run.created += 1,
+            Recorded::Updated => run.updated += 1,
+            Recorded::Ignored => {}
+        }
+    }
+    run.open_events = events.open_events().count() as u32;
+    run
+}
+
+/// Reads the live machine and runs detection. Used by the background thread
+/// and by the "Scan now" button.
+pub fn detect_now(state: &AppState) -> DetectionRun {
+    let processes = lock(&state.processes).collect();
+    let connections = match lock(&state.network).collect() {
+        Ok(list) => list,
+        Err(e) => {
+            eprintln!("detection: connections unavailable ({}): {}", e.code, e.message);
+            Vec::new()
+        }
+    };
+    let mut security = lock(&state.security);
+    detect(&processes, &connections, &mut security.events, now_ms())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::network::models::AddressScope;
+
+    fn process(pid: u32, name: &str, path: &str) -> ProcessInfo {
+        ProcessInfo {
+            pid,
+            name: name.into(),
+            parent_pid: None,
+            cpu_percent: 0.0,
+            memory_bytes: 0,
+            exe_path: Some(path.into()),
+            user: None,
+            start_time: 100,
+            command_line: None,
+        }
+    }
+
+    #[test]
+    fn detect_creates_events_then_updates_them_on_the_next_run() {
+        let procs = [process(5, "x.exe", "C:\\Users\\Me\\AppData\\Local\\Temp\\x.exe")];
+        let conns = [ConnectionInfo {
+            id: "c".into(),
+            protocol: "TCP",
+            local_address: "10.0.0.2".into(),
+            local_port: 50000,
+            remote_address: Some("8.8.8.8".into()),
+            remote_port: Some(4444),
+            remote_scope: Some(AddressScope::Public),
+            state: Some("ESTABLISHED".into()),
+            pid: Some(5),
+            process_name: Some("x.exe".into()),
+        }];
+        let mut events = EventStore::new(50);
+
+        // The temp-folder process alone scores 25 (LOW). The connection to a
+        // bad port from a temp-folder process scores 55 (MEDIUM).
+        let first = detect(&procs, &conns, &mut events, 1000);
+        assert_eq!(first.created, 2);
+        assert_eq!(first.open_events, 2);
+
+        let second = detect(&procs, &conns, &mut events, 2000);
+        assert_eq!(second.created, 0);
+        assert_eq!(second.updated, 2);
+        assert_eq!(events.list().len(), 2);
+    }
+
+    /// Run by hand to see how the rules judge the machine they are on:
+    /// `cargo test live_detection_report -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn live_detection_report() {
+        let mut processes = crate::system::processes::ProcessMonitor::new();
+        processes.collect();
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        let procs = processes.collect();
+        let conns = crate::network::NetworkMonitor::new().collect().unwrap();
+        let mut events = EventStore::new(1000);
+        let run = detect(&procs, &conns, &mut events, 1);
+        println!(
+            "processes: {}, connections: {}, events created: {}",
+            procs.len(),
+            conns.len(),
+            run.created
+        );
+        for e in events.list() {
+            let ids: Vec<&str> = e.indicators.iter().map(|i| i.id).collect();
+            println!("{:?} score {} {} {:?}", e.severity, e.score, e.subject, ids);
+        }
+    }
+
+    #[test]
+    fn detect_on_a_quiet_machine_creates_nothing() {
+        let procs = [process(5, "chrome.exe", "C:\\Program Files\\Google\\Chrome\\chrome.exe")];
+        let mut events = EventStore::new(50);
+        let run = detect(&procs, &[], &mut events, 1000);
+        assert_eq!(run, DetectionRun { created: 0, updated: 0, open_events: 0 });
+    }
+}

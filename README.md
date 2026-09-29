@@ -2,7 +2,7 @@
 
 **A Windows desktop app that shows you what your computer is doing, and will explain when something looks wrong.**
 
-SentinelOS runs on top of Windows and brings system monitoring, process inspection and network monitoring into one security-focused desktop interface. Threat detection and a local AI assistant are planned. It is not an operating system or a kernel. It is a native app designed to feel like a security workstation.
+SentinelOS runs on top of Windows and brings system monitoring, process inspection, network monitoring, rule-based threat detection and a file scanner into one security-focused desktop interface. A local AI assistant is planned. It is not an operating system or a kernel. It is a native app designed to feel like a security workstation.
 
 Everything runs on your machine. Nothing is uploaded, and there is no account, cloud or analytics.
 
@@ -11,11 +11,13 @@ Everything runs on your machine. Nothing is uploaded, and there is no account, c
 | Feature | State |
 |---|---|
 | Desktop shell and navigation | Working |
-| Security Center (live CPU, memory, disk) | Working. Security score not built yet. |
+| Security Center (live CPU, memory, disk, explainable security score) | Working |
 | System Monitor (history charts, refresh control) | Working |
 | Process Manager (search, sort, details) | Working |
 | Network Monitor (connections, filters, summary) | Working |
-| Threat Scanner, Security Events, Secure Files | Planned |
+| Security Events (detection rules, evidence, review workflow) | Working |
+| Threat Scanner (file and folder scan, SHA-256, disguised-file checks) | Working |
+| Secure Files | Planned |
 | Sentinel AI (local Mistral 7B) | Planned |
 | Controlled Terminal, Reports, Notifications | Planned |
 
@@ -49,6 +51,7 @@ Run from the project root unless noted.
 | `npm test` | Run frontend tests (Vitest) |
 | `npx tsc --noEmit` | Type-check TypeScript |
 | `cargo test` | Run Rust tests (inside `src-tauri`) |
+| `cargo test live_detection_report -- --ignored --nocapture` | Show how the detection rules judge your own machine (inside `src-tauri`) |
 | `cargo check` | Check Rust compiles (inside `src-tauri`) |
 
 More in the [command cheat sheet](docs/development/setup.md#command-cheat-sheet).
@@ -72,6 +75,7 @@ The installers appear under `src-tauri\target\release\bundle\`. See [Build and d
 | [Adding a feature](docs/development/adding-a-feature.md) | A guided walk-through |
 | [Architecture](docs/architecture/overview.md) and [IPC reference](docs/architecture/ipc-reference.md) | How it fits together |
 | [Security model](docs/security/security-model.md) | What the app can and cannot do |
+| [Detection rules](docs/security/detection-rules.md) | Every rule, score and how to add one |
 | [Testing guide](docs/testing/testing-guide.md) | Running and writing tests |
 | [Troubleshooting](docs/troubleshooting.md) | Fixing errors |
 | [Git workflow](docs/development/git-workflow.md) | Branches, commits, pull requests |
@@ -99,7 +103,7 @@ The interface can only call a short, explicit list of read-only Rust commands. R
 | Layer | Technology |
 |---|---|
 | Desktop shell | Tauri 2 |
-| Native and system code | Rust, `sysinfo`, `netstat2` |
+| Native and system code | Rust, `sysinfo`, `netstat2`, `sha2` |
 | Interface | React 19, TypeScript, Vite |
 | Styling | Plain CSS with design tokens |
 | Charts | Recharts |
@@ -112,8 +116,9 @@ The original plan listed Tailwind CSS and shadcn/ui. They are not installed yet.
 
 - **Local first.** No network requests. Fonts are bundled.
 - **Read-only.** Nothing in the app deletes, ends, edits or downloads anything.
-- **Evidence, not accusations.** A detection will always show its reasons and say that suspicious does not mean malicious. Severity levels are LOW, MEDIUM, HIGH and CRITICAL.
-- **The AI explains, it does not decide.** Detection will be deterministic. The AI will only receive structured evidence and never run commands.
+- **Evidence, not accusations.** Every detection shows its reasons and says that suspicious does not mean malicious. Severity levels are LOW, MEDIUM, HIGH and CRITICAL. The app never says "malware".
+- **Rules, not guesses.** Detection is deterministic and every rule is documented. The planned AI will only explain evidence and never run commands.
+- **Safe scanning.** The file scanner is read-only, refuses network paths, does not follow links and stays inside fixed limits.
 - **Least privilege.** One Tauri permission (`core:default`) and a strict Content Security Policy.
 
 Details in the [security model](docs/security/security-model.md).
@@ -122,18 +127,17 @@ Details in the [security model](docs/security/security-model.md).
 
 Security Center, System Monitor, Process Manager, Network Monitor, Threat Scanner, Security Event Monitor, Secure File Vault, Sentinel AI, Controlled Terminal, Notifications, Security Reports and Settings.
 
-### Planned detection pipeline
+### Detection pipeline
 
 ```mermaid
 flowchart LR
-    A[Raw indicators] --> B[Security score]
-    B --> C[Risk assessment]
-    C --> D[Evidence]
-    D --> E["Severity: LOW / MEDIUM / HIGH / CRITICAL"]
-    E --> F[Recommendation]
+    A[Indicators from rules] --> B[Score 0 to 100]
+    B --> C["Severity: LOW / MEDIUM / HIGH / CRITICAL"]
+    C --> D[Explanation and evidence]
+    D --> E[Security event]
 ```
 
-Example indicators: unsigned executables, programs running from temporary folders, unusual parent and child processes, unexpected outbound connections, double file extensions, and file hashes.
+Example indicators: a Windows system program name running from the wrong folder, programs running from temporary folders, Office starting a command shell, connections to the internet on unusual ports, double file extensions, and Windows programs disguised as pictures. Checking digital signatures is still to do.
 
 ## Team and branches
 

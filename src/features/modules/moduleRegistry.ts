@@ -59,8 +59,7 @@ export const modules: ModuleMeta[] = [
     icon: "radar",
     tagline: "On-demand file and directory scans.",
     description:
-      "Will hash files, flag suspicious extensions and paths, and keep a history of past scans.",
-    phase: "Implemented in Phase 9",
+      "Scans a file or folder for disguised programs and risky names, and keeps a history.",
   },
   {
     id: "security-events",
@@ -68,8 +67,7 @@ export const modules: ModuleMeta[] = [
     icon: "log",
     tagline: "What the detection engine has flagged.",
     description:
-      "Will hold every event the detection engine raises, each with the evidence behind it and a severity of low, medium, high or critical.",
-    phase: "Implemented in Phase 7 – 8",
+      "Everything the detection rules flagged, with the evidence and a severity of low, medium, high or critical.",
   },
   {
     id: "secure-files",

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 function messageOf(err: unknown): string {
   if (err instanceof Error) return err.message;
@@ -18,6 +18,7 @@ export function usePolling<T>(fetcher: () => Promise<T>, intervalMs: number) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fetcherRef = useRef(fetcher);
+  const tickRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     fetcherRef.current = fetcher;
@@ -43,6 +44,8 @@ export function usePolling<T>(fetcher: () => Promise<T>, intervalMs: number) {
       }
     };
 
+    tickRef.current = tick;
+
     const onVisibility = () => {
       if (!document.hidden) void tick();
     };
@@ -58,5 +61,8 @@ export function usePolling<T>(fetcher: () => Promise<T>, intervalMs: number) {
     };
   }, [intervalMs]);
 
-  return { data, error };
+  /** Fetch again now, for example after the user changes something. */
+  const refresh = useCallback(() => tickRef.current(), []);
+
+  return { data, error, refresh };
 }

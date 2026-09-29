@@ -171,6 +171,145 @@ If a socket belongs to several processes, the lowest PID is reported.
 
 ---
 
+## Security commands
+
+Types for these live in `src/services/securityApi.ts`. See [Detection rules](../security/detection-rules.md) for what the scores mean.
+
+```ts
+type Severity = "low" | "medium" | "high" | "critical";
+type EventStatus = "open" | "reviewed" | "dismissed";
+type EventType = "process_anomaly" | "network_anomaly" | "file_anomaly";
+type Confidence = "low" | "medium" | "high";
+type Assessment = "suspicious" | "likelySuspicious" | "highRisk";
+
+interface Indicator { id: string; description: string; weight: number }
+interface Fact { label: string; value: string }
+
+interface SecurityEvent {
+  id: string;               // "evt-000001", never reused
+  eventType: EventType;
+  severity: Severity;
+  score: number;            // 20 to 100
+  confidence: Confidence;
+  assessment: Assessment;   // there is no "malicious" value on purpose
+  source: string;           // "security_engine"
+  title: string;
+  description: string;      // full explanation, ends with the caveat sentence
+  subject: string;          // e.g. "svchost.exe (PID 4820)"
+  indicators: Indicator[];  // every reason and its weight
+  facts: Fact[];            // the evidence
+  status: EventStatus;
+  firstSeenMs: number;
+  lastSeenMs: number;
+  occurrences: number;
+}
+```
+
+### `get_security_events`
+
+All events, most recently seen first. The Security Events page sorts and filters them again on the frontend.
+
+- **Rust:** `commands/security.rs`
+- **TypeScript:** `getSecurityEvents(): Promise<SecurityEvent[]>`
+- **Arguments:** none
+- **Errors:** none
+
+### `set_event_status`
+
+Marks an event Open, Reviewed or Dismissed.
+
+- **TypeScript:** `setEventStatus(id: string, status: EventStatus): Promise<void>`
+- **Errors:** `event_not_found` if the id no longer exists (for example after the list was trimmed).
+
+### `run_detection`
+
+Runs the process and network rules once, immediately. The same thing also runs on its own every 15 seconds.
+
+- **TypeScript:** `runDetection(): Promise<DetectionRun>`
+- **Errors:** none
+
+```ts
+interface DetectionRun { created: number; updated: number; openEvents: number }
+```
+
+### `get_security_score`
+
+The Security Center score, with the arithmetic behind it.
+
+- **TypeScript:** `getSecurityScore(): Promise<PostureScore>`
+- **Errors:** none
+
+```ts
+type PostureLevel = "good" | "fair" | "poor" | "atRisk";
+
+interface PostureScore {
+  score: number;            // 0 to 100
+  level: PostureLevel;
+  openEvents: number;
+  factors: { label: string; count: number; pointsLost: number }[];
+  summary: string;
+}
+```
+
+### `scan_path`
+
+Scans one file or folder. Runs on a worker thread so the window stays responsive. Only one scan can run at a time.
+
+- **Rust:** `commands/security.rs`, using `filesystem/scanner.rs`
+- **TypeScript:** `scanPath(path: string): Promise<ScanReport>`
+- **Arguments:** `path`, a full local path such as `C:\Users\you\Downloads`. Surrounding quotes and spaces are removed.
+- **Read-only:** files are opened for reading only.
+
+Errors:
+
+| Code | Meaning |
+|---|---|
+| `path_empty` | Nothing was entered. |
+| `path_invalid` | The path contains a null character. |
+| `path_network_not_allowed` | A `\\server\share`, `//`, or device path (`\\.\`, `\\?\`), or a path that resolves to one. Refused so a pasted string cannot make Windows contact another machine. |
+| `path_not_absolute` | The path does not start with a drive letter. |
+| `path_not_found` | Nothing exists at that path. |
+| `path_denied` | Windows does not allow access. |
+| `path_unreadable` | Some other problem reading the path. |
+| `scan_in_progress` | Another scan is still running. |
+| `scan_failed` | The scan thread stopped unexpectedly. |
+
+Limits per scan: 5,000 files, 10 levels of subfolders, no hashing of files over 256 MB, and at most 1 GB read in total. Links and junctions are not followed. When a limit is hit, the report says so.
+
+```ts
+interface FileFinding {
+  path: string; name: string; size: number;
+  sha256: string | null;          // null if the file was too large or the read budget ran out
+  modifiedMs: number | null; createdMs: number | null;
+  score: number; severity: Severity; confidence: Confidence; assessment: Assessment;
+  indicators: Indicator[]; description: string;
+  eventId: string | null;         // the security event this created or refreshed
+}
+
+interface ScanReport {
+  id: string;                     // "scan-0001"
+  target: string;
+  startedMs: number; durationMs: number;
+  filesScanned: number; filesSkipped: number;   // skipped = links not followed
+  bytesHashed: number;
+  hashBudgetReached: boolean;     // some files were not hashed
+  truncated: boolean;             // a file or depth limit stopped the scan early
+  findingsTotal: number;
+  findings: FileFinding[];        // highest score first, at most 200
+  errors: string[];               // up to 20, such as "path: access denied"
+  eventsCreated: number;
+}
+```
+
+### `get_scan_history`
+
+The last 20 scan reports, newest first, kept in memory until the app closes.
+
+- **TypeScript:** `getScanHistory(): Promise<ScanReport[]>`
+- **Errors:** none
+
+---
+
 ## Adding a command
 
 Follow [Adding a feature](../development/adding-a-feature.md), then add a section here with the same headings: purpose, Rust file, TypeScript signature, arguments, errors and the data shape.

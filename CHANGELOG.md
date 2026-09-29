@@ -6,13 +6,19 @@ All notable changes are listed here, newest first. The format follows [Keep a Ch
 
 ### Added
 
+- **Security event engine (Phase 7).** A shared event model with severity (LOW to CRITICAL), confidence, evidence, and Open, Reviewed and Dismissed status. Repeat sightings update one event instead of adding duplicates, and a dismissed event reopens only if it gets worse.
+- **Threat detection (Phase 8).** Deterministic rules for processes (system-name impostors, temporary and Downloads locations, Office starting a shell, risky command lines), network connections (suspicious ports, temporary-folder programs reaching the internet or listening) and files. Runs every 15 seconds and on demand. Every reason and its weight is shown, and every explanation says suspicious does not mean malicious. Rules are listed in `docs/security/detection-rules.md`.
+- **Security score.** The Security Center shows 100 minus a fixed penalty per open event, with the arithmetic listed, replacing the "pending" placeholder.
+- **File scanner (Phase 9).** Threat Scanner scans a file or folder for double extensions, programs disguised as other file types, hidden programs, risky locations and names. Calculates SHA-256, keeps a scan history, and turns findings into security events. It is read-only, refuses network and relative paths, does not follow links, and stays inside fixed limits.
+- **Security Events page** with filters, search, an evidence panel and review actions.
+- **Tauri commands:** `get_security_events`, `set_event_status`, `run_detection`, `get_security_score`, `scan_path`, `get_scan_history`.
 - **Network Monitor.** Lists open TCP and UDP connections with owning process, state and an address scope (this machine, local network or internet). Includes a summary, filters, search and sorting.
 - **Process Manager.** Searchable, sortable process table with a detail panel (parent, user, start time, path, command line).
 - **System Monitor history.** A background sampler records CPU, memory and disk every second for one hour. CPU and memory charts with 1, 5 and 15 minute ranges and a 1, 2 or 5 second refresh setting.
-- **Security Center** shows live CPU, memory and disk. The score is marked as pending until the detection engine exists.
+- **Security Center** shows live CPU, memory and disk, the security score, and the most serious open events.
 - **Desktop shell** with a left rail, top strip and a new dark design system (tokens, hand-drawn icons, bundled fonts).
 - **Tauri commands:** `get_app_info`, `get_system_stats`, `get_system_history`, `get_processes`, `get_connections`.
-- **Tests:** 17 Rust tests and 26 frontend tests.
+- **Tests:** 104 Rust tests and 37 frontend tests.
 - **Documentation:** full `docs/` folder, rewritten README, CONTRIBUTING and SECURITY.
 
 ### Changed

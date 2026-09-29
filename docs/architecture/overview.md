@@ -90,6 +90,8 @@ sequenceDiagram
 | Commands | `src-tauri/src/commands` | The doorway. Thin. No logic. |
 | System | `src-tauri/src/system` | CPU, memory, disk, processes, history. |
 | Network | `src-tauri/src/network` | Connections and address classification. |
+| Security | `src-tauri/src/security` | Detection rules, scoring, the event store and the Security Center score. |
+| Filesystem | `src-tauri/src/filesystem` | The bounded, read-only file scanner. |
 | Errors | `src-tauri/src/error.rs` | One error shape for everything. |
 | State | `src-tauri/src/lib.rs` | `AppState`, shared by all commands. |
 
@@ -134,14 +136,37 @@ CPU usage is "how much did the counters change since last time". One reading alo
 2. **Observe, do not act.** Every command today is read-only.
 3. **Real or nothing.** If data does not exist yet, the interface says so rather than showing a fake number. The Security Center says "scoring pending" instead of inventing a score.
 4. **Commands are a small, explicit surface.** The frontend can only call functions listed in `lib.rs`.
-5. **History stays in memory for now.** Persisting to SQLite is planned for Phase 10.
+5. **History, events and scan reports stay in memory for now.** Persisting to SQLite is planned for Phase 10. The event store hides its storage behind a few methods so the switch does not touch the rules.
 6. **Windows first.** The libraries used are cross-platform, so Linux and macOS support later is possible, but only Windows is tested.
+
+## The security pipeline
+
+```mermaid
+flowchart LR
+    P["Process list"] --> R["Rules<br/>(pure functions)"]
+    C["Connections"] --> R
+    F["Files you scan"] --> S["Scanner<br/>(gathers facts)"]
+    S --> R
+    R --> SC["Score and severity"]
+    SC --> ST[("Event store<br/>(memory)")]
+    ST --> UI["Security Events page"]
+    ST --> POS["Security Center score"]
+```
+
+- A **background thread** runs the process and network rules every 15 seconds (first run after 5). "Check now" runs them immediately.
+- The **file scanner** only gathers facts (hash, size, whether it starts with a Windows program marker). It does not judge them. The **rules** judge, so all decision logic lives in one place and is easy to test.
+- Rules are **pure functions**: given the same input they return the same indicators. They never touch the disk, the network or the OS.
+- The **event store** de-duplicates, tracks Open, Reviewed and Dismissed, and re-opens a dismissed event only if it gets worse.
+- The **Security Center score** is `100` minus a fixed penalty per open event, so anyone can check the arithmetic.
+- A file scan runs on a **worker thread** and holds the security lock only at the end, so the window never freezes.
+
+Details: [Detection rules](../security/detection-rules.md).
 
 ## Planned additions
 
 ```mermaid
 flowchart LR
-    SYS[system] --> SEC["Security engine<br/>(Phase 7-8)"]
+    SYS[system] --> SEC["Security engine<br/>(done)"]
     NET[network] --> SEC
     SEC --> DB[("SQLite<br/>(Phase 10)")]
     DB --> AI["AI gateway + local Mistral<br/>(Phase 11-12)"]
