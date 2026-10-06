@@ -4,6 +4,8 @@ All notable changes are listed here, newest first. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-10-06
+
 ### Added
 
 - **SQLite persistence (Phase 10).** Security events, scan history, settings and an audit log are saved in `sentinelos.db` in the app data folder, with versioned migrations. Events from an earlier session whose process or connection is gone are shown as "No longer active" and reopen if seen again.
