@@ -44,8 +44,11 @@ If SentinelOS cannot refresh a page (for example Windows briefly refuses the pro
 | Network Monitor | Working. Every open connection, searchable, filterable and sortable. |
 | Security Events | Working. Everything the detection rules flagged, with the reasons. |
 | Threat Scanner | Working. Scans a file or folder you choose. |
-| Secure Files, Sentinel AI, Terminal | Placeholders. Each page says which development phase will build it. |
-| Settings | Shows the app name, version and platform. |
+| Secure Files | Working. An encrypted vault protected by a passphrase. |
+| Sentinel AI | Working. Explains events in plain language. Uses a local model if Ollama is installed. |
+| Terminal | Working. A short list of read-only diagnostic commands. |
+| Reports | Working. Save a report and see the activity log. |
+| Settings | Refresh speed, notifications, storage status and app details. |
 
 ## Security Center
 
@@ -70,7 +73,7 @@ Shows how the machine's load changes over time.
 - **Disk** adds up your fixed drives. USB sticks and other removable drives are left out.
 - The list at the bottom shows your computer name, Windows version and uptime (how long since the last restart).
 
-History is kept in memory for the current session only. Closing the app clears it.
+The chart covers the last hour and is cleared when you close the app. Security events and scan history are different: those are saved.
 
 ## Process Manager
 
@@ -169,9 +172,40 @@ Checks files for signs of disguise. It never changes, moves, deletes or uploads 
 
 Nothing flagged does not prove a file is safe. It means no rule matched.
 
+## Secure Files
+
+1. Open **Secure Files** and choose a passphrase of at least 8 characters. **There is no way to recover it.** Write it down somewhere safe.
+2. Click **Add a file** and pick a file. It is encrypted into the vault. Tick **Delete the original** to move it instead of copying it. The original is deleted only after the stored copy has been checked.
+3. **Verify** checks that a stored file is intact. **Restore** saves a decrypted copy where you choose and never overwrites an existing file. **Delete** removes it from the vault for good.
+
+The vault locks when you leave the page or close the app. Passphrase: a few random words is better than a short complicated one.
+
+## Sentinel AI
+
+Pick an event (or leave it on overall security), then ask a question or click a suggestion. You can also click **Ask Sentinel AI** on any event.
+
+- **Without Ollama**, you get the built-in explanation: why the event was flagged and what to check next.
+- **With Ollama**, a local model answers. Install [Ollama](https://ollama.com), then in PowerShell run `ollama pull mistral`. The page shows when the model is ready. Nothing leaves your computer.
+
+Answers explain what SentinelOS found. They can be wrong and never prove that something is malware.
+
+## Terminal
+
+Click a command to run it. You cannot type your own. Commands marked **asks first** show details such as network addresses, so you are asked to confirm before they run. Every run is recorded in the activity log.
+
+## Reports
+
+Save a **full report (JSON)** or an **events list (CSV)** wherever you like. The **activity log** below lists terminal commands, vault actions, event reviews and exports. It never contains file contents or passphrases.
+
+## Notifications
+
+The bell in the top strip lists new serious events since the app opened, and a pop-up appears when one arrives. Choose which severities notify in **Settings**. Events saved from an earlier session do not notify when the app opens.
+
 ## Settings
 
 - **Refresh interval:** how often live pages update (1, 2 or 5 seconds). The same setting as on System Monitor; changing either changes both.
+- **Notifications:** which severities show a pop-up.
+- **Storage:** whether data is saved, and where.
 - **Detection** and **Privacy:** what runs in the background and what stays on your machine.
 - **About:** application name, version and platform.
 

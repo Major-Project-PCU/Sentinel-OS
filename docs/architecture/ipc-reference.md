@@ -324,10 +324,83 @@ The Threat Scanner's "Choose folder" and "Choose file" buttons use Tauri's dialo
 
 ### `get_scan_history`
 
-The last 20 scan reports, newest first, kept in memory until the app closes.
+The last 20 scan reports, newest first. They are saved and come back after a restart.
 
 - **TypeScript:** `getScanHistory(): Promise<ScanReport[]>`
 - **Errors:** none
+
+---
+
+## Storage and activity log
+
+### `get_storage_status`
+
+Whether data is saved between runs, and where.
+
+- **TypeScript:** `getStorageStatus(): Promise<{ persistent: boolean; dataDir: string; error: string | null }>`
+- **Errors:** none. A database that could not be opened is reported in `error`, and the app keeps working without saving.
+
+### `get_audit_log`
+
+Newest first. `limit` defaults to 200 and is capped at 1000. Returns `{ id, timeMs, action, detail }`. Never contains file contents or passphrases.
+
+## Reports
+
+### `export_report`
+
+Writes a report to a path from the save dialog.
+
+- **Arguments:** `format` (`"json"` or `"csv"`), `destination`
+- **Returns:** the path written
+- **Errors:** `report_extension` (file name must end in `.json` or `.csv`), `path_not_found`, `path_not_absolute`, `path_network_not_allowed`, `path_unwritable`
+- CSV cells that start with `=`, `+`, `-` or `@` are prefixed with `'` so a spreadsheet cannot run them as formulas.
+
+## Secure file vault
+
+The vault needs the database. Without it every vault command fails with `storage_unavailable`.
+
+| Command | Arguments | Returns | Notable errors |
+|---|---|---|---|
+| `get_vault_status` | none | `{ initialized, unlocked, itemCount }` | |
+| `create_vault` | `passphrase` | status | `passphrase_too_short`, `vault_exists` |
+| `unlock_vault` | `passphrase` | status | `wrong_passphrase`, `vault_missing` |
+| `lock_vault` | none | status | |
+| `list_vault_items` | none | `{ items, damaged }` | `vault_locked` |
+| `add_vault_file` | `path`, `removeOriginal` | the new item | `file_too_large`, `not_a_file`, `vault_verify_failed` |
+| `verify_vault_item` | `id` | the file name | `vault_integrity_failed` |
+| `export_vault_item` | `id`, `destination` | the file name | `destination_exists`, `vault_integrity_failed` |
+| `delete_vault_item` | `id` | nothing | `vault_item_not_found` |
+
+`removeOriginal` deletes the source only after the stored copy has been read back, decrypted and compared with the original's hash.
+
+## Controlled terminal
+
+### `list_terminal_commands`
+
+Returns `{ id, title, description, commandLine, sensitive }` for each allowed command.
+
+### `run_terminal_command`
+
+- **Arguments:** `id`, `confirmed`
+- **Returns:** `{ id, commandLine, output, exitCode, durationMs, truncated, timedOut }`
+- **Errors:** `command_not_allowed` (id is not on the list), `confirmation_required` (sensitive command sent with `confirmed: false`), `command_failed`
+- There is no argument for a program or a command line. Output is capped at 256 KB and a command is stopped after 25 seconds.
+
+## Sentinel AI
+
+### `get_ai_status`
+
+`{ available, model, modelInstalled, installedModels }`. `available` means Ollama answered on `127.0.0.1:11434`.
+
+### `set_ai_model`
+
+Saves the model name (letters, numbers and `. _ - : /` only). Error: `model_invalid`.
+
+### `ask_sentinel`
+
+- **Arguments:** `question` (up to 1000 characters), `eventId` (optional)
+- **Returns:** `{ text, source, model, evidenceEventIds }`. `source` is `"model"` or `"built-in"`.
+- **Errors:** `question_empty`, `question_too_long`, `event_not_found`. A model that is missing or not running is not an error; the answer comes back with `source: "built-in"`.
 
 ---
 

@@ -30,3 +30,6 @@ target/
 *.db
 *.sqlite
 *.sqlite3
+# Local notes
+message.md
+release.md

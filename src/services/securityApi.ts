@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export type Severity = "low" | "medium" | "high" | "critical";
-export type EventStatus = "open" | "reviewed" | "dismissed";
+export type EventStatus = "open" | "reviewed" | "dismissed" | "resolved";
 export type EventType = "process_anomaly" | "network_anomaly" | "file_anomaly";
 export type Confidence = "low" | "medium" | "high";
 export type Assessment = "suspicious" | "likelySuspicious" | "highRisk";

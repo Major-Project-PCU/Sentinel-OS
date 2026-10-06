@@ -1,7 +1,45 @@
-use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+
+use serde::{Deserialize, Deserializer, Serialize};
+
+/// Rule ids are `&'static str` in the rules. Ids read back from the database
+/// are interned so each distinct id is leaked once, however often it is loaded.
+/// The set of ids is the set of rules, so it stays small.
+fn intern(id: &str) -> &'static str {
+    static IDS: OnceLock<Mutex<HashMap<String, &'static str>>> = OnceLock::new();
+    let mut map = IDS
+        .get_or_init(|| Mutex::new(HashMap::new()))
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    if let Some(known) = map.get(id) {
+        return known;
+    }
+    let leaked: &'static str = Box::leak(id.to_string().into_boxed_str());
+    map.insert(id.to_string(), leaked);
+    leaked
+}
+
+impl<'de> Deserialize<'de> for Indicator {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Raw {
+            id: String,
+            description: String,
+            weight: u32,
+        }
+        let raw = Raw::deserialize(d)?;
+        Ok(Indicator { id: intern(&raw.id), description: raw.description, weight: raw.weight })
+    }
+}
+
+fn event_source() -> &'static str {
+    "security_engine"
+}
 
 /// Ordered so `Critical > High > Medium > Low`.
-#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
 pub enum Severity {
     Low,
@@ -11,7 +49,7 @@ pub enum Severity {
 }
 
 /// Serialized as `process_anomaly`, `network_anomaly` and `file_anomaly`.
-#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EventType {
     #[serde(rename = "process_anomaly")]
     Process,
@@ -27,10 +65,13 @@ pub enum EventStatus {
     Open,
     Reviewed,
     Dismissed,
+    /// A process or connection event from an earlier session that has not been
+    /// seen since the app started. It reopens if the same subject shows up again.
+    Resolved,
 }
 
 /// How many independent indicators agree. This is not a probability of harm.
-#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Confidence {
     Low,
@@ -41,7 +82,7 @@ pub enum Confidence {
 /// The wording SentinelOS is allowed to use. There is deliberately no
 /// "confirmed malicious" value: that needs an authoritative external source,
 /// and no rule in this engine can provide one.
-#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum Assessment {
     Suspicious,
@@ -62,7 +103,7 @@ pub struct Indicator {
 }
 
 /// A labelled fact gathered while judging a subject, shown as evidence.
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Fact {
     pub label: String,
@@ -92,7 +133,7 @@ pub struct Finding {
     pub facts: Vec<Fact>,
 }
 
-#[derive(Serialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct SecurityEvent {
     pub id: String,
@@ -101,6 +142,7 @@ pub struct SecurityEvent {
     pub score: u32,
     pub confidence: Confidence,
     pub assessment: Assessment,
+    #[serde(skip_deserializing, default = "event_source")]
     pub source: &'static str,
     pub title: String,
     pub description: String,
@@ -112,6 +154,6 @@ pub struct SecurityEvent {
     pub first_seen_ms: u64,
     pub last_seen_ms: u64,
     pub occurrences: u32,
-    #[serde(skip)]
+    #[serde(skip, default)]
     pub fingerprint: String,
 }

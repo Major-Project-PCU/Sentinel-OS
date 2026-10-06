@@ -7,9 +7,13 @@ import { NetworkMonitor } from "./pages/NetworkMonitor";
 import { SecurityEvents } from "./pages/SecurityEvents";
 import { ThreatScanner } from "./pages/ThreatScanner";
 import { Settings } from "./pages/Settings";
-import { ModuleStub } from "./pages/ModuleStub";
+import { SecureFiles } from "./pages/SecureFiles";
+import { SentinelAI } from "./pages/SentinelAI";
+import { Terminal } from "./pages/Terminal";
+import { Reports } from "./pages/Reports";
 import { moduleMap } from "./features/modules/moduleRegistry";
 import type { Navigate, Route } from "./features/modules/navigation";
+import { NotificationProvider } from "./stores/notifications";
 import { SecurityProvider } from "./stores/security";
 
 // Recharts is large, so the page that uses it loads on first visit.
@@ -31,10 +35,16 @@ function renderPage(route: Route, navigate: Navigate) {
       return <SecurityEvents focus={route} onNavigate={navigate} />;
     case "threat-scanner":
       return <ThreatScanner onNavigate={navigate} />;
+    case "secure-files":
+      return <SecureFiles />;
+    case "sentinel-ai":
+      return <SentinelAI focus={route} />;
+    case "terminal":
+      return <Terminal />;
+    case "reports":
+      return <Reports />;
     case "settings":
       return <Settings />;
-    default:
-      return <ModuleStub module={moduleMap[route.id]} />;
   }
 }
 
@@ -47,9 +57,11 @@ function App() {
 
   return (
     <SecurityProvider>
-      <DesktopShell activeId={route.id} onSelect={navigate} tagline={moduleMap[route.id].tagline}>
-        <Suspense fallback={<p className="page-loading">Loading</p>}>{renderPage(route, navigate)}</Suspense>
-      </DesktopShell>
+      <NotificationProvider>
+        <DesktopShell activeId={route.id} onSelect={navigate} tagline={moduleMap[route.id].tagline}>
+          <Suspense fallback={<p className="page-loading">Loading</p>}>{renderPage(route, navigate)}</Suspense>
+        </DesktopShell>
+      </NotificationProvider>
     </SecurityProvider>
   );
 }
