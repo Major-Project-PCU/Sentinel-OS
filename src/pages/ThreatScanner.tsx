@@ -251,7 +251,7 @@ export function ThreatScanner({ onNavigate }: { onNavigate: Navigate }) {
                 </li>
               ))}
             </ul>
-            <p className="pm-note">History lasts until you close the app. Saving it comes with Phase 10.</p>
+            <p className="pm-note">The last 20 scans are saved on this computer.</p>
           </aside>
         )}
       </div>

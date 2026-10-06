@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Icon } from "../components/icons";
+import { Icon, Logo } from "../components/icons";
+import { NotificationBell, Toasts } from "../components/Notifications";
 import { modules, type ModuleId } from "../features/modules/moduleRegistry";
 import type { Navigate } from "../features/modules/navigation";
 import { useSecurity } from "../stores/security";
@@ -81,7 +82,7 @@ export function DesktopShell({ activeId, onSelect, tagline, children }: DesktopS
     <div className="shell">
       <aside className="rail">
         <div className="rail-brand">
-          <Icon name="shield" width={20} height={20} className="rail-brand-mark" />
+          <Logo size={24} className="rail-brand-mark" />
           <div>
             <div className="rail-brand-name">SentinelOS</div>
             <div className="rail-brand-sub">Security workstation</div>
@@ -136,6 +137,7 @@ export function DesktopShell({ activeId, onSelect, tagline, children }: DesktopS
             ) : (
               <span className="strip-posture">{score ? "No open events" : "Checking"}</span>
             )}
+            <NotificationBell onNavigate={onSelect} />
             <Clock />
           </div>
         </header>
@@ -144,6 +146,7 @@ export function DesktopShell({ activeId, onSelect, tagline, children }: DesktopS
           {children}
         </main>
       </div>
+      <Toasts onNavigate={onSelect} />
     </div>
   );
 }

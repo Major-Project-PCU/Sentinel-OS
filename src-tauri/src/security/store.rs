@@ -1,8 +1,8 @@
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 
 use crate::error::AppError;
 
-use super::models::{EventStatus, Finding, SecurityEvent};
+use super::models::{EventStatus, EventType, Finding, SecurityEvent};
 use super::scoring;
 
 pub const EVENT_CAPACITY: usize = 1000;
@@ -15,12 +15,16 @@ pub enum Recorded {
     Ignored,
 }
 
-/// Holds events in memory. Phase 10 replaces the storage behind these methods
-/// with SQLite; callers should not depend on it being a `VecDeque`.
+/// Holds events in memory and tracks what changed so `SecurityState::flush`
+/// can write it to SQLite. Callers should not depend on it being a `VecDeque`.
 pub struct EventStore {
     events: VecDeque<SecurityEvent>,
     capacity: usize,
     next_id: u64,
+    /// Ids changed since the last `drain_changes`, for the database.
+    dirty: BTreeSet<String>,
+    /// Ids dropped since the last `drain_changes`.
+    removed: Vec<String>,
 }
 
 impl EventStore {
@@ -29,7 +33,57 @@ impl EventStore {
             events: VecDeque::new(),
             capacity: capacity.max(1),
             next_id: 1,
+            dirty: BTreeSet::new(),
+            removed: Vec::new(),
         }
+    }
+
+    /// Fills the store from saved events at startup. Newest events win if
+    /// there are more than the capacity, and ids continue after the highest
+    /// saved one so they are never reused.
+    pub fn restore(&mut self, mut saved: Vec<SecurityEvent>) {
+        saved.sort_by(|a, b| a.last_seen_ms.cmp(&b.last_seen_ms).then(a.id.cmp(&b.id)));
+        let skip = saved.len().saturating_sub(self.capacity);
+        for gone in saved.iter().take(skip) {
+            self.removed.push(gone.id.clone());
+            self.bump_next_id(&gone.id);
+        }
+        for event in saved.into_iter().skip(skip) {
+            self.bump_next_id(&event.id);
+            self.events.push_back(event);
+        }
+    }
+
+    /// Process and connection events describe something that was running at the
+    /// time. After a restart they are closed as `Resolved`, and the first
+    /// detection pass reopens any whose subject is still there. Events the user
+    /// already reviewed or dismissed, and file events, are left alone.
+    pub fn resolve_stale_live_events(&mut self) {
+        for event in self.events.iter_mut() {
+            let live = matches!(event.event_type, EventType::Process | EventType::Network);
+            if live && event.status == EventStatus::Open {
+                event.status = EventStatus::Resolved;
+                self.dirty.insert(event.id.clone());
+            }
+        }
+    }
+
+    fn bump_next_id(&mut self, id: &str) {
+        if let Some(n) = id.strip_prefix("evt-").and_then(|n| n.parse::<u64>().ok()) {
+            self.next_id = self.next_id.max(n + 1);
+        }
+    }
+
+    /// Events changed and ids removed since the last call.
+    pub fn drain_changes(&mut self) -> (Vec<SecurityEvent>, Vec<String>) {
+        let dirty = std::mem::take(&mut self.dirty);
+        let changed = self
+            .events
+            .iter()
+            .filter(|e| dirty.contains(&e.id))
+            .cloned()
+            .collect();
+        (changed, std::mem::take(&mut self.removed))
     }
 
     /// Turns a finding into an event, or refreshes the existing event for the
@@ -47,7 +101,7 @@ impl EventStore {
             .iter_mut()
             .find(|e| e.fingerprint == finding.fingerprint)
         {
-            if severity > existing.severity {
+            if severity > existing.severity || existing.status == EventStatus::Resolved {
                 existing.status = EventStatus::Open;
             }
             existing.severity = severity;
@@ -60,6 +114,7 @@ impl EventStore {
             existing.pid = finding.pid;
             existing.last_seen_ms = now_ms;
             existing.occurrences += 1;
+            self.dirty.insert(existing.id.clone());
             return Recorded::Updated;
         }
 
@@ -71,11 +126,15 @@ impl EventStore {
                 .iter()
                 .position(|e| e.status != EventStatus::Open)
                 .unwrap_or(0);
-            self.events.remove(index);
+            if let Some(gone) = self.events.remove(index) {
+                self.dirty.remove(&gone.id);
+                self.removed.push(gone.id);
+            }
         }
 
         let id = format!("evt-{:06}", self.next_id);
         self.next_id += 1;
+        self.dirty.insert(id.clone());
         self.events.push_back(SecurityEvent {
             id,
             event_type: finding.event_type,
@@ -122,6 +181,7 @@ impl EventStore {
         match self.events.iter_mut().find(|e| e.id == id) {
             Some(event) => {
                 event.status = status;
+                self.dirty.insert(event.id.clone());
                 Ok(())
             }
             None => Err(AppError::new(
@@ -281,6 +341,94 @@ mod tests {
 
         let status: EventStatus = serde_json::from_str("\"dismissed\"").unwrap();
         assert_eq!(status, EventStatus::Dismissed);
+    }
+
+    #[test]
+    fn changes_are_tracked_until_drained() {
+        let mut store = EventStore::new(10);
+        store.record(&finding("a", &[25]), 1);
+        store.record(&finding("b", &[25]), 2);
+        let (changed, removed) = store.drain_changes();
+        assert_eq!(changed.len(), 2);
+        assert!(removed.is_empty());
+        assert!(store.drain_changes().0.is_empty());
+
+        store.set_status("evt-000001", EventStatus::Reviewed).unwrap();
+        let (changed, _) = store.drain_changes();
+        assert_eq!(changed.len(), 1);
+        assert_eq!(changed[0].status, EventStatus::Reviewed);
+    }
+
+    #[test]
+    fn an_evicted_event_is_reported_as_removed_and_not_changed() {
+        let mut store = EventStore::new(1);
+        store.record(&finding("a", &[25]), 1);
+        store.record(&finding("b", &[25]), 2);
+        let (changed, removed) = store.drain_changes();
+        assert_eq!(removed, vec!["evt-000001".to_string()]);
+        assert_eq!(changed.len(), 1);
+        assert_eq!(changed[0].id, "evt-000002");
+    }
+
+    #[test]
+    fn restore_continues_ids_and_keeps_the_same_subject_deduplicated() {
+        let mut first = EventStore::new(10);
+        first.record(&finding("a", &[25]), 1);
+        first.record(&finding("b", &[25]), 2);
+        let saved = first.list();
+
+        let mut second = EventStore::new(10);
+        second.restore(saved);
+        assert_eq!(second.list().len(), 2);
+        assert_eq!(second.record(&finding("a", &[25]), 3), Recorded::Updated);
+        assert_eq!(second.record(&finding("c", &[25]), 4), Recorded::Created);
+        assert_eq!(second.id_for("c").as_deref(), Some("evt-000003"));
+    }
+
+    #[test]
+    fn restore_over_capacity_keeps_the_newest_and_never_reuses_dropped_ids() {
+        let mut first = EventStore::new(10);
+        for (i, fp) in ["a", "b", "c"].iter().enumerate() {
+            first.record(&finding(fp, &[25]), i as u64 + 1);
+        }
+        let mut second = EventStore::new(2);
+        second.restore(first.list());
+        assert!(second.id_for("a").is_none());
+        assert!(second.id_for("b").is_some() && second.id_for("c").is_some());
+        assert_eq!(second.drain_changes().1, vec!["evt-000001".to_string()]);
+        second.record(&finding("d", &[25]), 9);
+        assert_eq!(second.id_for("d").as_deref(), Some("evt-000004"));
+    }
+
+    #[test]
+    fn stale_live_events_are_resolved_after_a_restart_and_reopen_when_seen_again() {
+        let mut first = EventStore::new(10);
+        first.record(&finding("proc:1", &[25]), 1);
+        let mut file = finding("file:x", &[25]);
+        file.event_type = EventType::File;
+        first.record(&file, 2);
+
+        let mut second = EventStore::new(10);
+        second.restore(first.list());
+        second.resolve_stale_live_events();
+        assert_eq!(second.open_events().count(), 1, "only the file event stays open");
+        let process = second.list().into_iter().find(|e| e.fingerprint == "proc:1").unwrap();
+        assert_eq!(process.status, EventStatus::Resolved);
+
+        // The process is still running, so detection sees it again.
+        second.record(&finding("proc:1", &[25]), 3);
+        assert_eq!(second.open_events().count(), 2);
+    }
+
+    #[test]
+    fn reviewed_events_are_not_touched_by_the_restart_sweep() {
+        let mut first = EventStore::new(10);
+        first.record(&finding("proc:1", &[25]), 1);
+        first.set_status("evt-000001", EventStatus::Reviewed).unwrap();
+        let mut second = EventStore::new(10);
+        second.restore(first.list());
+        second.resolve_stale_live_events();
+        assert_eq!(second.list()[0].status, EventStatus::Reviewed);
     }
 
     #[test]

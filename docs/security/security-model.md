@@ -19,13 +19,35 @@ What SentinelOS can and cannot do, how it protects itself, and the rules every c
 | Process list (name, PID, user, path, command line) | Read |
 | Digital signatures of programs | Read, locally only (no revocation or network lookups) |
 | Network connection table | Read |
-| Files | Read-only, and only when you scan a path you typed (see [file scanner safety](#file-scanner-safety)) |
+| Files | Read-only when you scan a path (see [file scanner safety](#file-scanner-safety)). Writes only to its own app data folder, to a report or restored file you chose in a save dialog (never overwriting a vault restore), and deletes an original only if you tick the vault option |
+| Local database | Read and write, in the app data folder only |
 | Registry | No access |
 | Firewall, antivirus, services | No access |
-| Running shell commands | Not possible |
-| Internet | No requests |
+| Running commands | Only the fixed list in the Terminal, with no shell and no arguments from the user |
+| Internet | No requests. Sentinel AI talks only to Ollama on `127.0.0.1` |
 
-Because nothing writes, the worst a bug can do today is show wrong information.
+The riskiest abilities are the vault (it can delete an original on request), the terminal (it starts programs) and Sentinel AI (it reads text from the machine). Each has its own limits, described below.
+
+## Vault safety
+
+- Key: Argon2id over your passphrase and a random salt. Cipher: XChaCha20-Poly1305 with a fresh random nonce per item. Both come from established libraries; there is no custom cryptography.
+- File names, sizes and hashes are encrypted. Each item's id is bound into its ciphertext, so swapping two stored files is detected.
+- The key is held in memory only while the vault is open. It is wiped when you lock, leave the page or close the app.
+- If the database cannot be opened, the vault refuses to work, because a vault created without a saved salt could never be opened again.
+- Limits: a forgotten passphrase cannot be recovered. Malware running as you while the vault is open can read it. Deleting an original does not securely erase it from the disk, and files up to 256 MB are read into memory.
+
+## Terminal safety
+
+- The frontend sends a command id, never text. Programs are looked up in the Windows System32 folder by name, not through PATH.
+- No shell is involved, so there is no quoting to get wrong.
+- Output is capped, commands time out after 25 seconds, and each run is written to the audit log.
+
+## Sentinel AI safety
+
+- It connects only to `127.0.0.1`, and the address is fixed in code.
+- It can only use read-only tools that return text about events and the score. It has no tool that changes anything.
+- Evidence is wrapped as quoted data, long fields are cut, and line breaks are removed. The prompt tells the model not to follow instructions found inside the evidence. This lowers the risk of prompt injection but cannot remove it, which is why the model is not given any way to act.
+- Answers can be wrong. The built-in fallback uses only the engine's own wording.
 
 ## How the app protects itself
 
@@ -109,7 +131,7 @@ Bad wording:
 
 > This process is malware.
 
-## The AI rules (for when Sentinel AI is added)
+## The AI rules
 
 1. Detection is done by **deterministic rules**. The AI never decides what is malicious.
 2. The AI receives **structured evidence** and explains it, including what is uncertain.
@@ -133,7 +155,8 @@ Bad wording:
 | Limitation | Notes |
 |---|---|
 | Installer is not code-signed | Windows SmartScreen will warn. Signing needs a certificate. |
-| No signature or reputation checks yet | Rules cannot tell whether a program is digitally signed, and hashes are not compared with any database. See [Detection rules](detection-rules.md#limits-worth-knowing). |
+| No reputation checks | Hashes are not compared with any database. See [Detection rules](detection-rules.md#limits-worth-knowing). |
+| Vault has not had an independent review | Get one before relying on it for anything important. |
 | Some processes hide details | Windows restricts access. Shown as "Not available". |
 | Network view is a snapshot | Very short-lived connections between refreshes can be missed. |
 | `style-src 'unsafe-inline'` | Needed by the chart library. |

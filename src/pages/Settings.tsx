@@ -1,12 +1,27 @@
 import { Segmented } from "../components/Segmented";
 import { useAppInfo } from "../hooks/useAppInfo";
+import { usePolling } from "../hooks/usePolling";
 import { REFRESH_OPTIONS, useRefreshInterval } from "../hooks/useRefreshInterval";
+import { getStorageStatus } from "../services/toolsApi";
+import { useNotifications } from "../stores/notifications";
+import { NOTICE_LEVELS, type NoticeLevel } from "../utils/notifications";
 
 const INTERVALS = REFRESH_OPTIONS.map((ms) => ({ value: ms, text: `${ms / 1000} s` }));
+const LEVEL_TEXT: Record<NoticeLevel, string> = {
+  off: "Off",
+  critical: "Critical",
+  high: "High and up",
+  medium: "Medium and up",
+  low: "All",
+};
+const LEVELS = NOTICE_LEVELS.map((value) => ({ value, text: LEVEL_TEXT[value] }));
+const ONCE = 24 * 60 * 60 * 1000;
 
 export function Settings() {
   const { appInfo, error } = useAppInfo();
   const { intervalMs, setIntervalMs } = useRefreshInterval();
+  const { level, setLevel } = useNotifications();
+  const { data: storage } = usePolling(getStorageStatus, ONCE);
 
   return (
     <div className="sc settings">
@@ -39,6 +54,44 @@ export function Settings() {
             </p>
           </div>
           <span className="setting-value">Every 15 s</span>
+        </div>
+      </section>
+
+      <section aria-labelledby="settings-notices">
+        <h2 id="settings-notices" className="settings-heading">
+          Notifications
+        </h2>
+        <div className="setting-row">
+          <div>
+            <div className="setting-name">Tell me about new events</div>
+            <p className="setting-help">
+              Show a pop-up and add to the bell list when a new open event reaches this severity, or an existing one
+              gets worse. Events saved from earlier sessions do not notify when the app opens.
+            </p>
+          </div>
+          <Segmented label="Notification level" options={LEVELS} value={level} onChange={setLevel} />
+        </div>
+      </section>
+
+      <section aria-labelledby="settings-storage">
+        <h2 id="settings-storage" className="settings-heading">
+          Storage
+        </h2>
+        <div className="setting-row">
+          <div>
+            <div className="setting-name">Saved between runs</div>
+            <p className="setting-help">
+              Security events, scan history, the activity log and vault details are kept in a local database.
+              {storage && storage.persistent && ` Location: ${storage.dataDir}`}
+            </p>
+            {storage && !storage.persistent && (
+              <p className="scan-error" role="alert">
+                {storage.error ?? "The local database is not available."} Detection still works, but nothing is saved
+                and the vault is disabled until this is fixed.
+              </p>
+            )}
+          </div>
+          <span className="setting-value">{storage ? (storage.persistent ? "On" : "Unavailable") : "..."}</span>
         </div>
       </section>
 

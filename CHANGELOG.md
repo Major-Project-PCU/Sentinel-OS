@@ -6,6 +6,16 @@ All notable changes are listed here, newest first. The format follows [Keep a Ch
 
 ### Added
 
+- **SQLite persistence (Phase 10).** Security events, scan history, settings and an audit log are saved in `sentinelos.db` in the app data folder, with versioned migrations. Events from an earlier session whose process or connection is gone are shown as "No longer active" and reopen if seen again.
+- **Secure Files (Phase 13).** Encrypted vault using XChaCha20-Poly1305 and an Argon2id key. File names are encrypted, each item is integrity-checked, restore never overwrites, and the vault locks when you leave the page or close the app.
+- **Sentinel AI (Phases 11 and 12).** Asks a local Ollama model about an event or the overall score, using evidence from read-only tools. Falls back to a built-in explanation when Ollama is not running. "Ask Sentinel AI" button on every event.
+- **Controlled Terminal (Phase 14).** Nine fixed read-only commands run by id, no shell, with confirmation for sensitive ones and an audit entry for every run. Output is capped and commands time out.
+- **Reports (Phase 15).** Export a full JSON report or an events CSV (formula-safe) with a save dialog. The activity log is shown on the same page.
+- **Notifications (Phase 16).** Pop-ups and a bell list for new events at or above a chosen severity, or events that get worse. Saved events do not notify on launch.
+- **New app icon.** A shield with a radar sweep replaces the default Tauri and Vite icons everywhere: installer, window, taskbar and browser tab. The source is `src-tauri/icons/sentinel.svg`.
+- **Tauri commands:** vault (`get_vault_status`, `create_vault`, `unlock_vault`, `lock_vault`, `list_vault_items`, `add_vault_file`, `verify_vault_item`, `export_vault_item`, `delete_vault_item`), terminal (`list_terminal_commands`, `run_terminal_command`), AI (`get_ai_status`, `set_ai_model`, `ask_sentinel`), `export_report`, `get_audit_log`, `get_storage_status`.
+- **Permission:** `dialog:allow-save`, for choosing where reports and restored files go.
+
 - **Digital signature checks.** Running programs and scanned programs are checked with `WinVerifyTrust`, locally only (no revocation or network lookups), cached per file and done in the background. Shown in Process Manager and used by two new rules per area (untrusted signature, unsigned program). Windows folder files are exempt because they are catalog-signed.
 - **Cross-links.** Security Center opens an event directly; an event jumps to its process; flagged processes and connections show their severity and link to the event; a connection's process name opens Process Manager.
 - **Threat Scanner shortcuts.** One-click Downloads, Desktop, Documents and Temporary files, plus native Choose folder and Choose file pickers.
@@ -27,7 +37,7 @@ All notable changes are listed here, newest first. The format follows [Keep a Ch
 - **Security Center** shows live CPU, memory and disk, the security score, and the most serious open events.
 - **Desktop shell** with a left rail, top strip and a new dark design system (tokens, hand-drawn icons, bundled fonts).
 - **Tauri commands:** `get_app_info`, `get_system_stats`, `get_system_history`, `get_processes`, `get_connections`.
-- **Tests:** 118 Rust tests and 50 frontend tests.
+- **Tests:** 169 Rust tests and 57 frontend tests.
 - **Documentation:** full `docs/` folder, rewritten README, CONTRIBUTING and SECURITY.
 
 ### Changed

@@ -18,7 +18,12 @@ pub fn get_security_events(state: State<AppState>) -> Vec<SecurityEvent> {
 
 #[tauri::command]
 pub fn set_event_status(state: State<AppState>, id: String, status: EventStatus) -> Result<(), AppError> {
-    lock(&state.security).events.set_status(&id, status)
+    let mut security = lock(&state.security);
+    security.events.set_status(&id, status)?;
+    security.flush();
+    drop(security);
+    state.audit("event.status", &format!("{id} marked {status:?}"));
+    Ok(())
 }
 
 /// Runs the process and network rules once, right now. Off the main thread,

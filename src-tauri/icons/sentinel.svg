@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#121b27"/>
+      <stop offset="1" stop-color="#0a0f16"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5fd3c8"/>
+      <stop offset="1" stop-color="#2a8f87"/>
+    </linearGradient>
+    <clipPath id="shield">
+      <path d="M512 150 804 258v236c0 190-122 322-292 380C342 816 220 684 220 494V258Z"/>
+    </clipPath>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <!-- shield body -->
+  <path d="M512 150 804 258v236c0 190-122 322-292 380C342 816 220 684 220 494V258Z" fill="#0e1520"/>
+  <!-- radar sweep inside the shield -->
+  <g clip-path="url(#shield)">
+    <path d="M512 520 512 250A270 270 0 0 1 740 390Z" fill="#3fb6ac" fill-opacity="0.22"/>
+    <circle cx="512" cy="520" r="90" fill="none" stroke="#3fb6ac" stroke-opacity="0.55" stroke-width="12"/>
+    <circle cx="512" cy="520" r="180" fill="none" stroke="#3fb6ac" stroke-opacity="0.35" stroke-width="12"/>
+    <circle cx="512" cy="520" r="270" fill="none" stroke="#3fb6ac" stroke-opacity="0.2" stroke-width="12"/>
+    <line x1="512" y1="520" x2="740" y2="390" stroke="#5fd3c8" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="640" cy="400" r="22" fill="#d9a544"/>
+  </g>
+  <circle cx="512" cy="520" r="30" fill="#5fd3c8"/>
+  <!-- shield outline -->
+  <path d="M512 150 804 258v236c0 190-122 322-292 380C342 816 220 684 220 494V258Z" fill="none" stroke="url(#edge)" stroke-width="30" stroke-linejoin="round"/>
+</svg>

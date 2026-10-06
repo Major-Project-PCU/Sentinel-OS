@@ -143,7 +143,7 @@ CPU usage is "how much did the counters change since last time". One reading alo
 2. **Observe, do not act.** Every command today is read-only.
 3. **Real or nothing.** If data does not exist yet, the interface says so rather than showing a fake number. The Security Center says "scoring pending" instead of inventing a score.
 4. **Commands are a small, explicit surface.** The frontend can only call functions listed in `lib.rs`.
-5. **History, events and scan reports stay in memory for now.** Persisting to SQLite is planned for Phase 10. The event store hides its storage behind a few methods so the switch does not touch the rules.
+5. **Events, scan reports and settings are saved to SQLite.** The event store keeps events in memory and tracks which ones changed; `SecurityState::flush` writes only those. The System Monitor history stays in memory only.
 6. **Windows first.** The libraries used are cross-platform, so Linux and macOS support later is possible, but only Windows is tested.
 
 ## The security pipeline
@@ -177,7 +177,7 @@ Details: [Detection rules](../security/detection-rules.md).
 flowchart LR
     SYS[system] --> SEC["Security engine<br/>(done)"]
     NET[network] --> SEC
-    SEC --> DB[("SQLite<br/>(Phase 10)")]
+    SEC --> DB[("SQLite")]
     DB --> AI["AI gateway + local Mistral<br/>(Phase 11-12)"]
     SEC --> UI[Events and alerts]
     AI --> UI

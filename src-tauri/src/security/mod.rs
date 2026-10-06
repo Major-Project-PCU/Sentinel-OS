@@ -6,9 +6,11 @@ pub mod scoring;
 pub mod store;
 
 use std::collections::VecDeque;
+use std::sync::Arc;
 
 use serde::Serialize;
 
+use crate::db::Db;
 use crate::network::models::ConnectionInfo;
 use crate::system::models::ProcessInfo;
 use crate::system::{lock, now_ms};
@@ -17,20 +19,68 @@ use crate::AppState;
 use scan::ScanReport;
 use store::{EventStore, Recorded, EVENT_CAPACITY};
 
-/// Everything the security engine remembers. Held in memory until Phase 10.
+/// Everything the security engine remembers. Lives in memory and is written
+/// through to SQLite when a database is attached.
 pub struct SecurityState {
     pub events: EventStore,
     /// Newest first.
     pub scans: VecDeque<ScanReport>,
     pub next_scan_id: u32,
+    db: Option<Arc<Db>>,
 }
 
 impl SecurityState {
+    /// Memory only, used by tests.
     pub fn new() -> Self {
         Self {
             events: EventStore::new(EVENT_CAPACITY),
             scans: VecDeque::new(),
             next_scan_id: 0,
+            db: None,
+        }
+    }
+
+    /// Loads saved events and scans, then keeps the database up to date.
+    pub fn with_db(db: Arc<Db>) -> Self {
+        let mut state = Self::new();
+        match db.load_events() {
+            Ok(saved) => state.events.restore(saved),
+            Err(e) => eprintln!("security: could not load saved events: {}", e.message),
+        }
+        match db.load_scans() {
+            Ok(saved) => {
+                state.next_scan_id = saved
+                    .iter()
+                    .filter_map(|s| s.id.strip_prefix("scan-").and_then(|n| n.parse::<u32>().ok()))
+                    .max()
+                    .unwrap_or(0);
+                state.scans = saved.into_iter().take(scan::SCAN_HISTORY_CAPACITY).collect();
+            }
+            Err(e) => eprintln!("security: could not load saved scans: {}", e.message),
+        }
+        state.db = Some(db);
+        state.events.resolve_stale_live_events();
+        // Events dropped by the capacity limit during restore are deleted too.
+        state.flush();
+        state
+    }
+
+    /// Writes events changed since the last flush. A failure is logged and
+    /// not fatal: detection keeps working and the next change tries again.
+    pub fn flush(&mut self) {
+        let (changed, removed) = self.events.drain_changes();
+        let Some(db) = &self.db else { return };
+        if let Err(e) = db.save_events(&changed).and_then(|_| db.delete_events(&removed)) {
+            eprintln!("security: could not save events: {}", e.message);
+        }
+    }
+
+    /// Saves a scan report. Called by the scanner after it joins the history.
+    pub fn persist_scan(&self, report: &ScanReport) {
+        if let Some(db) = &self.db {
+            if let Err(e) = db.save_scan(report, scan::SCAN_HISTORY_CAPACITY) {
+                eprintln!("security: could not save scan: {}", e.message);
+            }
         }
     }
 }
@@ -112,7 +162,9 @@ pub fn detect_now(state: &AppState) -> DetectionRun {
         }
     };
     let mut security = lock(&state.security);
-    detect(&processes, &connections, &mut security.events, now_ms())
+    let run = detect(&processes, &connections, &mut security.events, now_ms());
+    security.flush();
+    run
 }
 
 #[cfg(test)]
