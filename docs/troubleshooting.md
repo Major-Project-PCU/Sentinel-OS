@@ -175,7 +175,7 @@ The picker is a native Windows dialog and only works inside the SentinelOS windo
 
 ### My events disappeared after restarting
 
-Events and scan history are kept in memory until the app closes. Saving them comes with Phase 10.
+Events and scan history are saved in `sentinelos.db` in the app data folder (Settings shows the exact location). If Settings says storage is unavailable, close the app, check that the folder is writable and not full, and start again. Process and network events from an earlier session show as "No longer active" until the same program or connection is seen again.
 
 ### Threat Scanner says "Network and device paths are not scanned"
 

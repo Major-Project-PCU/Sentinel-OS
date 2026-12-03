@@ -34,6 +34,7 @@ const STATUS_TEXT: Record<EventStatus, string> = {
   open: "Open",
   reviewed: "Reviewed",
   dismissed: "Dismissed",
+  resolved: "No longer active",
 };
 
 function when(ms: number): string {
@@ -119,6 +120,9 @@ function Detail({
             Show process
           </button>
         )}
+        <button type="button" className="btn btn-quiet" onClick={() => onNavigate("sentinel-ai", { eventId: event.id })}>
+          Ask Sentinel AI
+        </button>
       </div>
       <p className="pm-note">
         Dismissing hides this event until it gets worse. It does not make the program safe or unsafe.

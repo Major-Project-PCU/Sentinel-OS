@@ -1,5 +1,9 @@
+pub mod ai;
 pub mod app;
 pub mod network;
 pub mod processes;
+pub mod reports;
 pub mod security;
 pub mod system;
+pub mod terminal;
+pub mod vault;

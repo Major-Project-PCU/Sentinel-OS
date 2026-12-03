@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::Mutex;
 use std::time::Instant;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::filesystem::scanner::{self, ScanLimits};
 use crate::system::{lock, now_ms};
@@ -16,7 +16,7 @@ use super::SecurityState;
 const MAX_FINDINGS_PER_REPORT: usize = 200;
 pub const SCAN_HISTORY_CAPACITY: usize = 20;
 
-#[derive(Serialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct FileFinding {
     pub path: String,
@@ -35,7 +35,7 @@ pub struct FileFinding {
     pub event_id: Option<String>,
 }
 
-#[derive(Serialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct ScanReport {
     pub id: String,
@@ -119,6 +119,8 @@ pub fn run_scan(target: &Path, limits: &ScanLimits, state: &Mutex<SecurityState>
         guard.scans.pop_back();
     }
     guard.scans.push_front(report.clone());
+    guard.persist_scan(&report);
+    guard.flush();
     report
 }
 

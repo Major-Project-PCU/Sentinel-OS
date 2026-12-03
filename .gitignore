@@ -45,3 +45,6 @@ test-results/
 playwright-report/
 blob-report/
 
+# Local notes
+message.md
+release.md

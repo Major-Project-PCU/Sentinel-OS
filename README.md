@@ -2,7 +2,7 @@
 
 **A Windows desktop app that shows you what your computer is doing, and will explain when something looks wrong.**
 
-SentinelOS runs on top of Windows and brings system monitoring, process inspection, network monitoring, rule-based threat detection and a file scanner into one security-focused desktop interface. A local AI assistant is planned. It is not an operating system or a kernel. It is a native app designed to feel like a security workstation.
+SentinelOS runs on top of Windows and brings system monitoring, process inspection, network monitoring, rule-based threat detection, a file scanner, an encrypted file vault, a controlled terminal, reports and a local AI assistant into one security-focused desktop interface. It is not an operating system or a kernel. It is a native app designed to feel like a security workstation.
 
 Everything runs on your machine. Nothing is uploaded, and there is no account, cloud or analytics.
 
@@ -17,9 +17,12 @@ Everything runs on your machine. Nothing is uploaded, and there is no account, c
 | Network Monitor (connections, filters, summary) | Working |
 | Security Events (detection rules, evidence, review workflow) | Working |
 | Threat Scanner (file and folder scan, SHA-256, disguised-file checks) | Working |
-| Secure Files | Planned |
-| Sentinel AI (local Mistral 7B) | Planned |
-| Controlled Terminal, Reports, Notifications | Planned |
+| Saved between runs (events, scans, settings, activity log) | Working |
+| Secure Files (encrypted vault) | Working |
+| Sentinel AI (local model through Ollama, with a built-in fallback) | Working |
+| Controlled Terminal (fixed read-only commands, confirmed and logged) | Working |
+| Reports (JSON and CSV) and activity log | Working |
+| Notifications (in-app pop-ups and bell) | Working |
 
 See the [roadmap](docs/roadmap.md) for every phase.
 

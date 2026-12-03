@@ -120,7 +120,7 @@ export function SystemMonitor() {
       </section>
 
       <p className="stub-phase phase-note">
-        History is kept in memory for this session. Saving it to disk comes with Phase 10.
+        The chart shows the last hour. Readings are not saved when the app closes.
       </p>
     </div>
   );

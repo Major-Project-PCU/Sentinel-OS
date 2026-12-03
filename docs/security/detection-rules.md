@@ -139,7 +139,7 @@ How it stays local and cheap:
 - **Dismissed stays dismissed** when the same thing is seen again, so you are not nagged. If it later scores **worse** (higher severity), it reopens.
 - **Score.** The Security Center score is `100` minus a fixed penalty per **open** event: Critical 30, High 20, Medium 10, Low 4. Closing an event gives its points back. A score of 90 or more is Good, 70 to 89 Fair, 40 to 69 Poor, below 40 At risk. It measures only what these rules checked. It does not prove a machine is safe.
 - **Capacity.** The list keeps up to 1,000 events. When full it drops the oldest closed event first.
-- **Storage.** Events are kept in memory until the app closes. Saving them to SQLite is Phase 10.
+- **Storage.** Events are saved to SQLite. Process and network events from an earlier session are closed as "No longer active" at startup and reopen if the same program or connection is seen again.
 
 ## Limits worth knowing
 

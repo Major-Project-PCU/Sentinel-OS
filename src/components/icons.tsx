@@ -10,6 +10,8 @@ export type IconName =
   | "vault"
   | "spark"
   | "terminal"
+  | "report"
+  | "bell"
   | "gear";
 
 const base: SVGProps<SVGSVGElement> = {
@@ -78,6 +80,21 @@ const paths: Record<IconName, React.ReactNode> = {
       <line x1="10.3" y1="12.7" x2="14.5" y2="12.7" />
     </>
   ),
+  report: (
+    <>
+      <path d="M5 2.8h7l3.5 3.5v10.9H5Z" />
+      <path d="M12 2.8v3.5h3.5" />
+      <line x1="7.6" y1="14" x2="7.6" y2="11.5" />
+      <line x1="10.2" y1="14" x2="10.2" y2="9.5" />
+      <line x1="12.8" y1="14" x2="12.8" y2="12.5" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M5 14.2V9.3a5 5 0 0 1 10 0v4.9l1.4 1.4H3.6Z" />
+      <path d="M8.3 17.4a1.9 1.9 0 0 0 3.4 0" />
+    </>
+  ),
   gear: (
     <>
       <circle cx="10" cy="10" r="3" />
@@ -97,6 +114,24 @@ export function Icon({ name, ...props }: { name: IconName } & SVGProps<SVGSVGEle
   return (
     <svg {...base} {...props}>
       {paths[name]}
+    </svg>
+  );
+}
+
+/** The SentinelOS mark: a shield with a radar sweep, as in the app icon. */
+export function Logo({ size = 22, ...props }: { size?: number } & SVGProps<SVGSVGElement>) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M12 2.2 19 4.8v5.7c0 4.6-2.9 7.9-7 9.3-4.1-1.4-7-4.7-7-9.3V4.8Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="11.6" r="3.6" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.2" />
+      <path d="M12 11.6 12 6.2a5.4 5.4 0 0 1 4.7 2.7Z" fill="currentColor" fillOpacity="0.3" />
+      <line x1="12" y1="11.6" x2="16.1" y2="9.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="12" cy="11.6" r="1.1" fill="currentColor" />
     </svg>
   );
 }

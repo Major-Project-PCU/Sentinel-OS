@@ -8,9 +8,13 @@ import { NetworkMonitor } from "./pages/NetworkMonitor";
 import { SecurityEvents } from "./pages/SecurityEvents";
 import { ThreatScanner } from "./pages/ThreatScanner";
 import { Settings } from "./pages/Settings";
-import { ModuleStub } from "./pages/ModuleStub";
+import { SecureFiles } from "./pages/SecureFiles";
+import { SentinelAI } from "./pages/SentinelAI";
+import { Terminal } from "./pages/Terminal";
+import { Reports } from "./pages/Reports";
 import { moduleMap } from "./features/modules/moduleRegistry";
 import type { Navigate, Route } from "./features/modules/navigation";
+import { NotificationProvider } from "./stores/notifications";
 import { SecurityProvider } from "./stores/security";
 import { ToastProvider } from "./stores/toast";
 
@@ -33,10 +37,16 @@ function renderPage(route: Route, navigate: Navigate) {
       return <SecurityEvents focus={route} onNavigate={navigate} />;
     case "threat-scanner":
       return <ThreatScanner onNavigate={navigate} />;
+    case "secure-files":
+      return <SecureFiles />;
+    case "sentinel-ai":
+      return <SentinelAI focus={route} />;
+    case "terminal":
+      return <Terminal />;
+    case "reports":
+      return <Reports />;
     case "settings":
       return <Settings />;
-    default:
-      return <ModuleStub module={moduleMap[route.id]} />;
   }
 }
 
@@ -50,12 +60,14 @@ function App() {
   return (
     <ToastProvider>
       <SecurityProvider>
-        <DesktopShell activeId={route.id} onSelect={navigate} tagline={moduleMap[route.id].tagline}>
-          {/* Keyed by page so leaving a crashed page resets the boundary. */}
-          <ErrorBoundary key={route.id} label={moduleMap[route.id].label}>
-            <Suspense fallback={<p className="page-loading">Loading</p>}>{renderPage(route, navigate)}</Suspense>
-          </ErrorBoundary>
-        </DesktopShell>
+        <NotificationProvider>
+          <DesktopShell activeId={route.id} onSelect={navigate} tagline={moduleMap[route.id].tagline}>
+            {/* Keyed by page so leaving a crashed page resets the boundary. */}
+            <ErrorBoundary key={route.id} label={moduleMap[route.id].label}>
+              <Suspense fallback={<p className="page-loading">Loading</p>}>{renderPage(route, navigate)}</Suspense>
+            </ErrorBoundary>
+          </DesktopShell>
+        </NotificationProvider>
       </SecurityProvider>
     </ToastProvider>
   );

@@ -10,6 +10,7 @@ export type ModuleId =
   | "secure-files"
   | "sentinel-ai"
   | "terminal"
+  | "reports"
   | "settings";
 
 export interface ModuleMeta {
@@ -18,9 +19,6 @@ export interface ModuleMeta {
   icon: IconName;
   tagline: string;
   description: string;
-  phase?: string;
-  /** For modules not built yet: what they will do, shown on the placeholder page. */
-  highlights?: string[];
 }
 
 export const modules: ModuleMeta[] = [
@@ -77,13 +75,7 @@ export const modules: ModuleMeta[] = [
     icon: "vault",
     tagline: "An encrypted vault for files you protect.",
     description:
-      "Will let you move files into encrypted local storage, verify their integrity, and bring them back out.",
-    phase: "Implemented in Phase 13",
-    highlights: [
-      "Encrypt files into a local vault, with keys that never leave this machine",
-      "Verify integrity with SHA-256 before a file comes back out",
-      "Restore to the original location or anywhere you choose",
-    ],
+      "Move files into encrypted local storage, verify their integrity, and bring them back out.",
   },
   {
     id: "sentinel-ai",
@@ -91,13 +83,7 @@ export const modules: ModuleMeta[] = [
     icon: "spark",
     tagline: "Explains events using only collected evidence.",
     description:
-      "A local assistant, running on-device, that explains security events and scores using only the evidence the engine already collected. It does not decide what's malicious on its own.",
-    phase: "Implemented in Phase 11 – 12",
-    highlights: [
-      "Explains any event or score in plain language",
-      "Uses only evidence the detection engine collected, and cites it",
-      "Runs on-device; nothing is sent to a cloud service",
-    ],
+      "A local assistant, running on-device, that explains security events and scores using only the evidence the engine already collected.",
   },
   {
     id: "terminal",
@@ -106,12 +92,13 @@ export const modules: ModuleMeta[] = [
     tagline: "Read-only diagnostics, confirmed and logged.",
     description:
       "A restricted set of read-only diagnostic commands. Anything sensitive requires explicit confirmation and is written to an audit log.",
-    phase: "Implemented in Phase 14",
-    highlights: [
-      "A fixed allow-list of read-only diagnostic commands",
-      "Anything sensitive asks for confirmation first",
-      "Every command is written to a local audit log",
-    ],
+  },
+  {
+    id: "reports",
+    label: "Reports",
+    icon: "report",
+    tagline: "Export what SentinelOS found, and review the activity log.",
+    description: "Save a report of events, scans and system state, and review what SentinelOS has done.",
   },
   {
     id: "settings",
