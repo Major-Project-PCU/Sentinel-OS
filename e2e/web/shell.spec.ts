@@ -40,11 +40,12 @@ test.describe("App shell", () => {
     await expect(app.getByRole("heading", { level: 1, name: "Network Monitor" })).toBeFocused();
   });
 
-  test("placeholder modules explain when they arrive", async ({ app }) => {
-    await openModule(app, "Secure Files");
-    await expect(app.getByRole("heading", { name: "Secure Files is on the way" })).toBeVisible();
-    await expect(app.getByText("Implemented in Phase 13")).toBeVisible();
-    await expect(app.getByRole("listitem")).toHaveCount(3);
+  test("the newer modules open as real pages, not placeholders", async ({ app }) => {
+    for (const name of ["Secure Files", "Sentinel AI", "Terminal", "Reports"]) {
+      await openModule(app, name);
+      await expect(app.getByRole("heading", { level: 1, name })).toBeVisible();
+      await expect(app.getByRole("alert").filter({ hasText: "stopped working" })).toHaveCount(0);
+    }
   });
 
   test("pages show placeholders, not blank space, while the backend is slow", async ({ app }) => {
