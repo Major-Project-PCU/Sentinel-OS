@@ -1,0 +1,274 @@
+/* Download, About and the guides: settings sub-pages inside the window. */
+
+.page {
+  max-width: 920px;
+  padding-bottom: 8px;
+}
+
+.page-sect {
+  margin-top: 40px;
+}
+.page-sect > .group-title {
+  margin-top: 0;
+}
+
+.page-text {
+  color: var(--ink-2);
+  max-width: 68ch;
+}
+
+.page-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 16px;
+}
+
+.page code:not(pre code) {
+  font-size: 0.875em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--sunken);
+  border: 1px solid var(--stroke);
+}
+
+a.row-value {
+  color: var(--blue-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+a.row-value:hover {
+  text-decoration: underline;
+}
+a.row-value .ph {
+  color: currentColor;
+}
+
+/* ================================================================ release card */
+
+.release {
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px 24px;
+  align-items: center;
+  min-height: 112px;
+}
+
+.release-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+.release-icon .brand-mark {
+  width: 56px;
+  height: 56px;
+}
+.release-title {
+  font-size: 1.375rem;
+  line-height: 1.2;
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: -0.015em;
+}
+.release-meta,
+.release-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+.release-status {
+  margin-top: 0;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--blue-tint-2);
+  border-top-color: var(--blue);
+  animation: spin 800ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2400ms;
+  }
+}
+
+.release-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.release-files {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--stroke);
+  padding-top: 16px;
+}
+.release-sub {
+  font-size: 0.875rem;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+
+.dl-assets {
+  list-style: none;
+  display: grid;
+}
+.dl-assets li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.dl-asset-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 0.9375rem;
+}
+.dl-asset-head a {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dl-asset-size {
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.dl-sha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.dl-sha-label {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.dl-sha-value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem !important;
+  color: var(--ink-2);
+}
+.dl-sha .code-copy {
+  position: static;
+  background: var(--card);
+  border-color: var(--stroke-strong);
+  color: var(--ink);
+}
+.dl-sha .code-copy:hover {
+  background: var(--sunken);
+}
+.dl-sha .code-copy.is-done {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+.release-foot {
+  display: flex;
+  gap: 20px;
+  margin-top: 12px;
+  font-size: 0.875rem;
+}
+
+/* ================================================================ install steps */
+
+/* A real sequence, so the numbers carry information. */
+.steps {
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 4px;
+}
+.steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 16px 20px 16px 72px;
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-card);
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-control);
+  background: var(--blue-tint);
+  color: var(--blue-ink);
+  font-weight: 700;
+  font-stretch: 110%;
+  font-variant-numeric: tabular-nums;
+}
+.steps h3 {
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.steps p {
+  margin-top: 4px;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+
+@media (max-width: 640px) {
+  .release {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px;
+  }
+  .release-actions {
+    justify-content: stretch;
+  }
+  .release-actions .btn {
+    width: 100%;
+  }
+  .release-icon .brand-mark {
+    width: 44px;
+    height: 44px;
+  }
+  .steps li {
+    padding-left: 64px;
+  }
+  .steps li::before {
+    left: 12px;
+  }
+}
+
+/* Before the first release, and on errors, the message needs the width. */
+.release[data-state="none"],
+.release[data-state="error"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.release[data-state="none"] .release-actions,
+.release[data-state="error"] .release-actions {
+  justify-content: flex-start;
+  padding-left: 74px;
+}
+@media (max-width: 640px) {
+  .release[data-state="none"] .release-actions,
+  .release[data-state="error"] .release-actions {
+    padding-left: 0;
+  }
+}

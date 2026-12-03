@@ -41,7 +41,7 @@
 
 .btn:hover:not(:disabled) {
   background: var(--line-soft);
-  border-color: #33445c;
+  border-color: var(--line-strong);
 }
 
 .btn:disabled {
@@ -166,7 +166,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 1100px;
+  max-width: var(--page-max);
 }
 
 .scan-form label {

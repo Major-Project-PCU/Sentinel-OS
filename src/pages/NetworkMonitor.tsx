@@ -19,6 +19,8 @@ import {
   type ConnSortKey,
 } from "../utils/connectionTable";
 import { openEventsByPid } from "../utils/securityEvents";
+import { Skeleton, SkeletonRows } from "../components/Skeleton";
+import { onRowKeyDown, rovingTab } from "../utils/rowNavigation";
 
 const MIN_REFRESH_MS = 2000;
 
@@ -77,7 +79,7 @@ export function NetworkMonitor({ onNavigate }: { onNavigate: Navigate }) {
 
   const stat = (value: number, label: string, onClick?: () => void) => (
     <div>
-      <strong>{data ? value : "..."}</strong>
+      <strong>{data ? value : <Skeleton />}</strong>
       {onClick ? (
         <button type="button" className="text-link summary-link" onClick={onClick}>
           {label}
@@ -119,7 +121,7 @@ export function NetworkMonitor({ onNavigate }: { onNavigate: Navigate }) {
         </div>
         <StaleNotice error={data ? error : null} />
 
-        <div className="pm-scroll">
+        <div className="pm-scroll" onKeyDown={(e) => onRowKeyDown(e, false)}>
           <table className="pm-table">
             <SortHeader
               columns={COLUMNS}
@@ -127,8 +129,9 @@ export function NetworkMonitor({ onNavigate }: { onNavigate: Navigate }) {
               sortDir={sort.dir}
               onSort={(key) => setSort((s) => nextSort(s, key, () => "asc"))}
             />
+            {!data && <SkeletonRows columns={COLUMNS.length} />}
             <tbody>
-              {rows.map((c) => {
+              {rows.map((c, i) => {
                 const event = c.pid !== null ? flagged.get(c.pid) : undefined;
                 return (
                   <tr key={c.id}>
@@ -138,6 +141,7 @@ export function NetworkMonitor({ onNavigate }: { onNavigate: Navigate }) {
                           <button
                             type="button"
                             className="pm-name"
+                            tabIndex={rovingTab(false, i, false)}
                             title="Show in Process Manager"
                             onClick={() => onNavigate("process-manager", { pid: c.pid! })}
                           >

@@ -1,0 +1,5 @@
+node_modules
+dist
+# Generated from ../docs by scripts/build-docs.mjs
+docs/
+src/generated/

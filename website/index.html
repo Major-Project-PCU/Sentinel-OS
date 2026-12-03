@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- include:head -->
+    <title>SentinelOS: one calm window for your Windows PC</title>
+    <meta
+      name="description"
+      content="SentinelOS shows what your Windows PC is doing and explains when something looks wrong: system and process monitoring, network connections, explainable threat detection and a safe file scanner. Nothing leaves your machine."
+    />
+    <meta property="og:title" content="SentinelOS: one calm window for your Windows PC" />
+    <meta
+      property="og:description"
+      content="See what your PC is doing. Know when something looks wrong, and why. Nothing leaves your machine."
+    />
+  </head>
+  <body data-page="home">
+    <div class="window">
+      <!-- include:header -->
+      <div class="shell">
+        <!-- include:pane -->
+        <div class="content">
+          <main id="main">
+            <!-- ======================================================== OVERVIEW -->
+            <section id="overview" class="hero" aria-labelledby="hero-title" data-section>
+              <h1 id="hero-title" class="hero-title" data-hero-title>SentinelOS</h1>
+              <p class="hero-lede" data-hero-item>
+                Everything your Windows PC is doing, in one calm window. When something looks wrong, it tells you why,
+                in plain words, and leaves the decision to you.
+              </p>
+
+              <div class="rows hero-rows" data-hero-item>
+                <details class="row xrow" data-xrow>
+                  <summary>
+                    <span class="row-icon"><!-- icon:shield-check --></span>
+                    <span class="row-text">
+                      <span class="row-title">Security score 70, Fair</span>
+                      <span class="row-desc">Two open events are worth a look</span>
+                    </span>
+                    <span class="row-value">
+                      <span class="score-mini num" aria-hidden="true"><b>70</b>/100</span>
+                      <!-- icon:caret-down --><span class="sr-only">Show the breakdown</span>
+                    </span>
+                  </summary>
+                  <div class="xrow-body">
+                    <table class="ledger">
+                      <caption class="sr-only">How the score of 70 is reached</caption>
+                      <tbody>
+                        <tr><th scope="row">Starting score</th><td class="num">100</td></tr>
+                        <tr><th scope="row">1 open event, <span class="sev sev-high"><!-- icon:warning-octagon -->HIGH</span></th><td class="num">−20</td></tr>
+                        <tr><th scope="row">1 open event, <span class="sev sev-medium"><!-- icon:warning -->MEDIUM</span></th><td class="num">−10</td></tr>
+                        <tr class="ledger-total"><th scope="row">Score, Fair (70 to 89)</th><td class="num">70</td></tr>
+                      </tbody>
+                    </table>
+                    <p class="xrow-note">Review or dismiss an event and its points come back.</p>
+                  </div>
+                </details>
+
+                <details class="row xrow" open data-xrow>
+                  <summary>
+                    <span class="row-icon row-icon-high"><!-- icon:warning-octagon --></span>
+                    <span class="row-text">
+                      <span class="row-title"><span class="mono-name">update-helper.exe</span> is running from a temporary folder</span>
+                      <span class="row-desc">High risk, with two reasons</span>
+                    </span>
+                    <span class="row-value">
+                      <span class="sev sev-high"><!-- icon:warning-octagon -->HIGH</span>
+                      <!-- icon:caret-down --><span class="sr-only">Show the reasons</span>
+                    </span>
+                  </summary>
+                  <div class="xrow-body">
+                    <table class="ticket rules">
+                      <caption class="sr-only">The rules that matched, and their weights</caption>
+                      <thead>
+                        <tr><th scope="col">Reason</th><th scope="col">Rule</th><th scope="col" class="num">Weight</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td>Signature is present, but Windows does not trust it</td><td><code>process.untrusted_signature</code></td><td class="num">+35</td></tr>
+                        <tr><td>Runs from a temporary folder</td><td><code>process.temp_location</code></td><td class="num">+25</td></tr>
+                      </tbody>
+                      <tfoot>
+                        <tr><th scope="row" colspan="2">Score, high risk (60 to 79)</th><td class="num">60</td></tr>
+                      </tfoot>
+                    </table>
+                    <dl class="origin">
+                      <div><dt>Path</dt><dd><code>C:\Users\operator\AppData\Local\Temp\update-helper.exe</code></dd></div>
+                      <div><dt>Process</dt><dd><span class="num">PID 9300</span>, user DESKTOP\operator</dd></div>
+                    </dl>
+                  </div>
+                </details>
+
+                <details class="row xrow" data-xrow>
+                  <summary>
+                    <span class="row-icon"><!-- icon:share-network --></span>
+                    <span class="row-text">
+                      <span class="row-title">Network: 6 connections, 3 to the internet</span>
+                      <span class="row-desc">Each one mapped to the program that opened it</span>
+                    </span>
+                    <span class="row-value">
+                      <!-- icon:caret-down --><span class="sr-only">Show the internet connections</span>
+                    </span>
+                  </summary>
+                  <div class="xrow-body">
+                    <table class="ticket">
+                      <caption class="sr-only">Connections to the internet</caption>
+                      <thead>
+                        <tr><th scope="col">Program</th><th scope="col">Remote address</th><th scope="col">Status</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td>chrome.exe</td><td><code>142.250.72.14:443</code></td><td>Established</td></tr>
+                        <tr><td>Code.exe</td><td><code>20.198.0.12:443</code></td><td>Established</td></tr>
+                        <tr><td>update-helper.exe</td><td><code>203.0.113.44:4444</code></td><td><span class="sev sev-medium"><!-- icon:warning -->MEDIUM</span></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </div>
+
+              <div class="hero-actions" data-hero-item>
+                <a class="btn btn-primary btn-lg" href="download.html" data-download-cta>
+                  <!-- icon:download-simple -->
+                  <span><span data-release-action>Get SentinelOS</span> <span class="btn-sub" data-release-label>Windows 10 and 11, 64-bit</span></span>
+                </a>
+                <a class="btn btn-lg" href="docs/using-sentinelos.html">See how it works</a>
+              </div>
+              <p class="note hero-note" data-hero-item>
+                <!-- icon:info -->
+                <span>Example readings from a test machine. Installed, SentinelOS reads your own PC and nothing else.</span>
+              </p>
+            </section>
+
+            <!-- ======================================================== SECURITY CENTER -->
+            <section id="security-center" class="sect" aria-labelledby="sc-title" data-section>
+              <header class="sect-head">
+                <span class="sect-icon"><!-- icon:shield-check --></span>
+                <div>
+                  <h2 id="sc-title">Security Center</h2>
+                  <p>The state of this PC in one screen: a score, what it is made of, and how the machine is running right now.</p>
+                </div>
+              </header>
+              <div class="sect-split">
+                <figure class="screen" data-reveal>
+                  <img src="/screens/security-center.jpg" width="2160" height="1350" loading="lazy" alt="SentinelOS Security Center: a Fair score, two open events, live CPU, memory and disk, and the last scan result." />
+                </figure>
+                <div class="rows">
+                  <div class="row">
+                    <span class="row-icon"><!-- icon:gauge --></span>
+                    <span class="row-text">
+                      <span class="row-title">A score you can check</span>
+                      <span class="row-desc">100, minus a fixed amount for each open event: 30 critical, 20 high, 10 medium, 4 low.</span>
+                    </span>
+                    <span class="row-value fixed">Out of 100</span>
+                  </div>
+                  <div class="row">
+                    <span class="row-icon"><!-- icon:pulse --></span>
+                    <span class="row-text">
+                      <span class="row-title">Live CPU, memory and disk</span>
+                      <span class="row-desc">With 1, 5 and 15 minute history in System Monitor.</span>
+                    </span>
+                    <span class="row-value fixed">Live</span>
+                  </div>
+                  <div class="row">
+                    <span class="row-icon"><!-- icon:clock-counter-clockwise --></span>
+                    <span class="row-text">
+                      <span class="row-title">Checked every 15 seconds</span>
+                      <span class="row-desc">Processes and connections are read again in the background while the app is open.</span>
+                    </span>
+                    <span class="row-value fixed"><span class="num">15 s</span></span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ======================================================== DETECTION -->
+            <section id="detection" class="sect" aria-labelledby="det-title" data-section>
+              <header class="sect-head">
+                <span class="sect-icon"><!-- icon:warning-circle --></span>
+                <div>
+                  <h2 id="det-title">Security Events</h2>
+                  <p>
+                    Every flag comes with its reasons. Documented rules add weights into a score, the score sets the
+                    severity, and the wording never goes further than “high risk”.
+                  </p>
+                </div>
+              </header>
+
+              <figure class="bands" aria-labelledby="bands-title">
+                <figcaption id="bands-title" class="group-title">How a score becomes a severity</figcaption>
+                <div class="ruler" aria-hidden="true" data-ruler><span class="seg seg-none"></span><span class="seg seg-low"></span><span class="seg seg-medium"></span><span class="seg seg-high"></span><span class="seg seg-critical"></span></div>
+                <ol class="band-scale" data-bands>
+                  <li class="band band-none"><span class="band-range num">0 to 19</span><span class="band-word">Not reported</span></li>
+                  <li class="band band-low"><span class="band-range num">20 to 39</span><span class="band-word"><span class="sev sev-low"><!-- icon:info -->LOW</span> Suspicious</span></li>
+                  <li class="band band-medium"><span class="band-range num">40 to 59</span><span class="band-word"><span class="sev sev-medium"><!-- icon:warning -->MEDIUM</span> Likely suspicious</span></li>
+                  <li class="band band-high"><span class="band-range num">60 to 79</span><span class="band-word"><span class="sev sev-high"><!-- icon:warning-octagon -->HIGH</span> High risk</span></li>
+                  <li class="band band-critical"><span class="band-range num">80 to 100</span><span class="band-word"><span class="sev sev-high"><!-- icon:warning-octagon -->CRITICAL</span> High risk</span></li>
+                </ol>
+              </figure>
+
+              <h3 class="group-title">The rules, with their weights</h3>
+              <div class="rows">
+                <details class="row xrow" data-xrow>
+                  <summary>
+                    <span class="row-icon"><!-- icon:list-bullets --></span>
+                    <span class="row-text">
+                      <span class="row-title">Process rules</span>
+                      <span class="row-desc">Where a program runs from, its signature, what started it</span>
+                    </span>
+                    <span class="row-value"><span class="num">8 rules</span><!-- icon:caret-down --></span>
+                  </summary>
+                  <div class="xrow-body">
+                    <table class="ticket rules">
+                      <caption class="sr-only">Process rules</caption>
+                      <thead><tr><th scope="col">What it looks for</th><th scope="col">Rule</th><th scope="col" class="num">Weight</th></tr></thead>
+                      <tbody>
+                        <tr><td>A core Windows name, like svchost.exe, outside its normal folder</td><td><code>process.system_name_wrong_location</code></td><td class="num">40</td></tr>
+                        <tr><td>A signature Windows does not trust</td><td><code>process.untrusted_signature</code></td><td class="num">35</td></tr>
+                        <tr><td>An Office program starting cmd, PowerShell or a script host</td><td><code>process.office_spawns_shell</code></td><td class="num">35</td></tr>
+                        <tr><td>A document name hiding a program, like invoice.pdf.exe</td><td><code>process.double_extension</code></td><td class="num">30</td></tr>
+                        <tr><td>Running from a temporary folder or the Recycle Bin</td><td><code>process.temp_location</code></td><td class="num">25</td></tr>
+                        <tr><td>Running from Downloads, Desktop or Public</td><td><code>process.user_folder_location</code></td><td class="num">15</td></tr>
+                        <tr><td>No embedded signature, outside the Windows folder</td><td><code>process.unsigned</code></td><td class="num">10</td></tr>
+                        <tr><td>Using 90% or more of the CPU</td><td><code>process.high_cpu</code></td><td class="num">10</td></tr>
+                      </tbody>
+                    </table>
+                    <p class="xrow-note">Plus eleven command-line patterns, such as PowerShell’s <code>-encodedcommand</code>, weighted 10 to 30.</p>
+                  </div>
+                </details>
+                <details class="row xrow" data-xrow>
+                  <summary>
+                    <span class="row-icon"><!-- icon:share-network --></span>
+                    <span class="row-text">
+                      <span class="row-title">Network rules</span>
+                      <span class="row-desc">Unusual ports, and programs from risky folders talking to the internet</span>
+                    </span>
+                    <span class="row-value"><span class="num">6 rules</span><!-- icon:caret-down --></span>
+                  </summary>
+                  <div class="xrow-body">
+                    <table class="ticket rules">
+                      <caption class="sr-only">Network rules</caption>
+                      <thead><tr><th scope="col">What it looks for</th><th scope="col">Rule</th><th scope="col" class="num">Weight</th></tr></thead>
+                      <tbody>
+                        <tr><td>A program from a temporary folder connected to the internet</td><td><code>network.temp_process_outbound</code></td><td class="num">30</td></tr>
+                        <tr><td>An internet connection on a port remote-access tools use, like 4444</td><td><code>network.suspicious_port</code></td><td class="num">25</td></tr>
+                        <tr><td>A program from a temporary folder listening for connections</td><td><code>network.temp_process_listening</code></td><td class="num">25</td></tr>
+                        <tr><td>The same from Downloads, Desktop or Public, outbound</td><td><code>network.user_folder_process_outbound</code></td><td class="num">15</td></tr>
+                        <tr><td>The same from Downloads, Desktop or Public, listening</td><td><code>network.user_folder_process_listening</code></td><td class="num">15</td></tr>
+                        <tr><td>More than 100 internet connections from one program</td><td><code>network.many_connections</code></td><td class="num">15</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+                <details class="row xrow" data-xrow>
+                  <summary>
+                    <span class="row-icon"><!-- icon:file-magnifying-glass --></span>
+                    <span class="row-text">
+                      <span class="row-title">File rules</span>
+                      <span class="row-desc">Disguised programs and risky names, used by the Threat Scanner</span>
+                    </span>
+                    <span class="row-value"><span class="num">9 rules</span><!-- icon:caret-down --></span>
+                  </summary>
+                  <div class="xrow-body">
+                    <table class="ticket rules">
+                      <caption class="sr-only">File rules</caption>
+                      <thead><tr><th scope="col">What it looks for</th><th scope="col">Rule</th><th scope="col" class="num">Weight</th></tr></thead>
+                      <tbody>
+                        <tr><td>Two extensions, like photo.jpg.scr</td><td><code>file.double_extension</code></td><td class="num">40</td></tr>
+                        <tr><td>The invisible right-to-left character, used to make exe read as fdp</td><td><code>file.right_to_left_override</code></td><td class="num">40</td></tr>
+                        <tr><td>A Windows program whose extension says otherwise</td><td><code>file.program_disguised</code></td><td class="num">35</td></tr>
+                        <tr><td>A program with a signature Windows does not trust</td><td><code>file.untrusted_signature</code></td><td class="num">35</td></tr>
+                        <tr><td>A program or script in a temporary folder</td><td><code>file.executable_in_temp</code></td><td class="num">20</td></tr>
+                        <tr><td>A hidden program or script</td><td><code>file.hidden_executable</code></td><td class="num">15</td></tr>
+                        <tr><td>A program or script in Downloads, Desktop or Public</td><td><code>file.executable_in_user_folder</code></td><td class="num">10</td></tr>
+                        <tr><td>A program with no embedded signature, outside the Windows folder</td><td><code>file.unsigned_program</code></td><td class="num">10</td></tr>
+                        <tr><td>keygen, crack, warez, payload or backdoor in the name</td><td><code>file.suspicious_name</code></td><td class="num">10</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </div>
+              <p class="sect-more"><a class="link-arrow" href="docs/detection-rules.html">Every rule, explained<!-- icon:arrow-right --></a></p>
+            </section>
+
+            <!-- ======================================================== PROCESSES -->
+            <section id="processes" class="sect" aria-labelledby="proc-title" data-section>
+              <header class="sect-head">
+                <span class="sect-icon"><!-- icon:list-bullets --></span>
+                <div>
+                  <h2 id="proc-title">Processes</h2>
+                  <p>Every running program with its owner, folder and command line, searchable and sortable, and a signature check by Windows itself.</p>
+                </div>
+              </header>
+              <figure class="screen screen-wide" data-reveal>
+                <img src="/screens/process-manager.jpg" width="2160" height="1350" loading="lazy" alt="Process Manager listing running programs, with a flagged program from a temporary folder selected and its details open." />
+              </figure>
+              <h3 class="group-title">What a signature check can tell you</h3>
+              <div class="rows">
+                <div class="row">
+                  <span class="row-icon row-icon-ok"><!-- icon:seal-check --></span>
+                  <span class="row-text"><span class="row-title">Signed, trusted by Windows</span><span class="row-desc">A known publisher, and the file has not changed since it was signed.</span></span>
+                  <span class="row-value"><span class="sev sev-ok"><!-- icon:check -->Trusted</span></span>
+                </div>
+                <div class="row">
+                  <span class="row-icon"><!-- icon:seal --></span>
+                  <span class="row-text"><span class="row-title">No embedded signature</span><span class="row-desc">Common for small tools, and normal for Windows files signed through a catalog.</span></span>
+                  <span class="row-value"><span class="sev sev-low"><!-- icon:info -->Unsigned</span></span>
+                </div>
+                <div class="row">
+                  <span class="row-icon row-icon-high"><!-- icon:seal-warning --></span>
+                  <span class="row-text"><span class="row-title">Signature present, but not trusted</span><span class="row-desc">Changed after signing, or a certificate Windows does not trust. A strong signal.</span></span>
+                  <span class="row-value"><span class="sev sev-high"><!-- icon:warning-octagon -->Untrusted</span></span>
+                </div>
+              </div>
+              <p class="note sect-note"><!-- icon:info --><span>Checked on this PC with WinVerifyTrust. No revocation or network lookups.</span></p>
+            </section>
+
+            <!-- ======================================================== NETWORK -->
+            <section id="network" class="sect" aria-labelledby="net-title" data-section>
+              <header class="sect-head">
+                <span class="sect-icon"><!-- icon:share-network --></span>
+                <div>
+                  <h2 id="net-title">Network</h2>
+                  <p>Who your PC is talking to, and which program opened each connection. Internet traffic is marked so it stands out from local traffic.</p>
+                </div>
+              </header>
+              <div class="sect-split sect-split-flip">
+                <div class="rows">
+                  <div class="row">
+                    <span class="row-icon"><!-- icon:eye --></span>
+                    <span class="row-text"><span class="row-title">Observes only</span><span class="row-desc">It reads the connection table Windows already keeps. No packets are captured or inspected.</span></span><span class="row-value fixed">Read only</span>
+                  </div>
+                  <div class="row">
+                    <span class="row-icon"><!-- icon:globe-simple --></span>
+                    <span class="row-text"><span class="row-title">Internet, local or this machine</span><span class="row-desc">Every remote address is labelled, and filters show only what you ask for.</span></span><span class="row-value fixed">3 labels</span>
+                  </div>
+                  <div class="row">
+                    <span class="row-icon"><!-- icon:arrow-square-out --></span>
+                    <span class="row-text"><span class="row-title">From connection to program</span><span class="row-desc">Select a process name to open it in Process Manager.</span></span><span class="row-value fixed">1 click</span>
+                  </div>
+                </div>
+                <figure class="screen" data-reveal>
+                  <img src="/screens/network-monitor.jpg" width="2160" height="1350" loading="lazy" alt="Network Monitor listing six connections by program, with internet traffic marked and one connection flagged medium." />
+                </figure>
+              </div>
+            </section>
+
+            <!-- ======================================================== SCANNER -->
+            <section id="scanner" class="sect" aria-labelledby="scan-title" data-section>
+              <header class="sect-head">
+                <span class="sect-icon"><!-- icon:file-magnifying-glass --></span>
+                <div>
+                  <h2 id="scan-title">Threat Scanner</h2>
+                  <p>Check a file or a folder before you open it. The scan reads, and nothing else: files are never changed, moved, run or uploaded.</p>
+                </div>
+              </header>
+              <ol class="stations" data-stations>
+                <li class="station">
+                  <span class="station-icon"><!-- icon:folder-open --></span>
+                  <h3>Choose</h3>
+                  <p>Pick a file or folder on this PC. Network paths are refused.</p>
+                </li>
+                <li class="station">
+                  <span class="station-icon"><!-- icon:magnifying-glass --></span>
+                  <h3>Check</h3>
+                  <p>Read the name and the first two bytes. Links are skipped, never followed.</p>
+                </li>
+                <li class="station">
+                  <span class="station-icon"><!-- icon:fingerprint --></span>
+                  <h3>Hash</h3>
+                  <p>Fingerprint each file with SHA-256, up to 256 MB a file.</p>
+                </li>
+                <li class="station">
+                  <span class="station-icon"><!-- icon:scales --></span>
+                  <h3>Judge</h3>
+                  <p>Apply the nine file rules and add up their weights.</p>
+                </li>
+                <li class="station">
+                  <span class="station-icon"><!-- icon:file-text --></span>
+                  <h3>Report</h3>
+                  <p>Show what was flagged and why, and keep it in scan history.</p>
+                </li>
+              </ol>
+              <figure class="screen screen-wide" data-reveal>
+                <img src="/screens/threat-scanner.jpg" width="2160" height="1350" loading="lazy" alt="Threat Scanner after scanning a Downloads folder: one file flagged for a double extension, with its SHA-256 hash." />
+              </figure>
+              <p class="note sect-note"><!-- icon:info --><span>At most 5,000 files, 10 levels of folders and 1 GB hashed per scan. The report says when a limit stopped it.</span></p>
+            </section>
+
+            <!-- ======================================================== PRIVACY -->
+            <section id="privacy" class="sect" aria-labelledby="privacy-title" data-section>
+              <header class="sect-head">
+                <span class="sect-icon"><!-- icon:lock-key --></span>
+                <div>
+                  <h2 id="privacy-title">Privacy</h2>
+                  <p>Nothing leaves your machine. A security tool should not be one more thing watching you, so these are fixed, not settings.</p>
+                </div>
+              </header>
+              <div class="rows privacy-rows">
+                <div class="row">
+                  <span class="row-icon"><!-- icon:cloud-slash --></span>
+                  <span class="row-text"><span class="row-title">Network requests from the app</span><span class="row-desc">No update checks, sync or lookups. Its security policy only lets the window talk to its own core.</span></span>
+                  <span class="row-value fixed">None<!-- icon:lock-simple --></span>
+                </div>
+                <div class="row">
+                  <span class="row-icon"><!-- icon:user-circle-minus --></span>
+                  <span class="row-text"><span class="row-title">Account</span><span class="row-desc">There is nothing to sign in to.</span></span>
+                  <span class="row-value fixed">Not needed<!-- icon:lock-simple --></span>
+                </div>
+                <div class="row">
+                  <span class="row-icon"><!-- icon:eye-slash --></span>
+                  <span class="row-text"><span class="row-title">Analytics and telemetry</span><span class="row-desc">Nothing is counted, recorded or sent.</span></span>
+                  <span class="row-value fixed">None<!-- icon:lock-simple --></span>
+                </div>
+                <div class="row">
+                  <span class="row-icon"><!-- icon:hand --></span>
+                  <span class="row-text"><span class="row-title">Changes to your system</span><span class="row-desc">Nothing in the app deletes, ends, edits or downloads anything. The worst a bug can do is show wrong information.</span></span>
+                  <span class="row-value fixed">None, read-only<!-- icon:lock-simple --></span>
+                </div>
+                <div class="row">
+                  <span class="row-icon"><!-- icon:certificate --></span>
+                  <span class="row-text"><span class="row-title">Signature checks</span><span class="row-desc">Done by Windows on this PC, without revocation lookups.</span></span>
+                  <span class="row-value fixed">On this PC<!-- icon:lock-simple --></span>
+                </div>
+                <div class="row">
+                  <span class="row-icon"><!-- icon:plugs-connected --></span>
+                  <span class="row-text"><span class="row-title">Permissions</span><span class="row-desc">The app core and the folder picker. Nothing else is granted to the interface.</span></span>
+                  <span class="row-value fixed num">2<!-- icon:lock-simple --></span>
+                </div>
+              </div>
+              <p class="sect-more"><a class="link-arrow" href="docs/security-model.html">Read the security model<!-- icon:arrow-right --></a></p>
+            </section>
+
+            <!-- ======================================================== PLANNED -->
+            <section class="sect" aria-labelledby="planned-title">
+              <header class="sect-head sect-head-quiet">
+                <div>
+                  <h2 id="planned-title">Not built yet</h2>
+                  <p>These modules are planned. They are not in the app today, and they will follow the same rules: local, and nothing changes without your confirmation.</p>
+                </div>
+              </header>
+              <div class="rows planned-rows">
+                <div class="row">
+                  <span class="row-icon"><!-- icon:lock-simple --></span>
+                  <span class="row-text"><span class="row-title">Secure Files</span><span class="row-desc">An encrypted local vault with integrity checks.</span></span>
+                  <span class="row-value"><span class="sev sev-low"><!-- icon:hourglass-medium -->Planned</span></span>
+                </div>
+                <div class="row">
+                  <span class="row-icon"><!-- icon:sparkle --></span>
+                  <span class="row-text"><span class="row-title">Sentinel AI</span><span class="row-desc">A local model through Ollama that explains events from collected evidence. It never acts on its own.</span></span>
+                  <span class="row-value"><span class="sev sev-low"><!-- icon:hourglass-medium -->Planned</span></span>
+                </div>
+                <div class="row">
+                  <span class="row-icon"><!-- icon:terminal-window --></span>
+                  <span class="row-text"><span class="row-title">Controlled Terminal</span><span class="row-desc">A fixed list of read-only diagnostics, with an audit log.</span></span>
+                  <span class="row-value"><span class="sev sev-low"><!-- icon:hourglass-medium -->Planned</span></span>
+                </div>
+                <div class="row">
+                  <span class="row-icon"><!-- icon:file-text --></span>
+                  <span class="row-text"><span class="row-title">Reports and notifications</span><span class="row-desc">Local reports you can save, and quiet alerts for new events.</span></span>
+                  <span class="row-value"><span class="sev sev-low"><!-- icon:hourglass-medium -->Planned</span></span>
+                </div>
+              </div>
+            </section>
+
+            <!-- ======================================================== GET IT -->
+            <section class="get" aria-labelledby="get-title">
+              <div class="get-main">
+                <h2 id="get-title">Put SentinelOS on your PC.</h2>
+                <p>Free. One installer, published on GitHub Releases. Close the window and it stops completely: there is no background service.</p>
+                <div class="hero-actions">
+                  <a class="btn btn-primary btn-lg" href="download.html"><!-- icon:download-simple --><span>Get SentinelOS</span></a>
+                  <a class="btn btn-lg" href="docs/installation.html">Installation guide</a>
+                </div>
+              </div>
+              <dl class="spec">
+                <div><dt>Windows</dt><dd>10 or 11, 64-bit</dd></div>
+                <div><dt>Disk space</dt><dd>About 100 MB</dd></div>
+                <div><dt>Administrator rights</dt><dd>Not required</dd></div>
+                <div><dt>Internet</dt><dd>Not needed to run</dd></div>
+              </dl>
+            </section>
+          </main>
+          <!-- include:footer -->
+        </div>
+      </div>
+    </div>
+    <!-- include:search -->
+    <script type="module" src="/src/home.ts"></script>
+  </body>
+</html>

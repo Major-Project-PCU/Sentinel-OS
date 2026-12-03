@@ -7,8 +7,11 @@ import type { Navigate, Route } from "../features/modules/navigation";
 import { useSearchShortcut } from "../hooks/useSearchShortcut";
 import { runDetection, setEventStatus, type EventStatus, type SecurityEvent } from "../services/securityApi";
 import { useSecurity } from "../stores/security";
+import { useToast } from "../stores/toast";
 import { errorMessage } from "../utils/errors";
 import { formatClockTime } from "../utils/format";
+import { onRowKeyDown, rovingTab } from "../utils/rowNavigation";
+import { SkeletonRows } from "../components/Skeleton";
 import {
   assessmentText,
   confidenceText,
@@ -135,7 +138,7 @@ export function SecurityEvents({ focus, onNavigate }: { focus: Route; onNavigate
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
 
   const searchRef = useRef<HTMLInputElement>(null);
   useSearchShortcut(searchRef);
@@ -147,8 +150,13 @@ export function SecurityEvents({ focus, onNavigate }: { focus: Route; onNavigate
       setStatus("all");
       setSeverity("all");
       setQuery("");
+    } else if (focus.focus?.severity) {
+      setSelectedId(null);
+      setStatus("open");
+      setSeverity(focus.focus.severity);
+      setQuery("");
     }
-  }, [focus.seq, focus.focus?.eventId]);
+  }, [focus.seq, focus.focus?.eventId, focus.focus?.severity]);
 
   const inStatus = useMemo(() => filterEvents(events ?? [], { status, severity: "all", query }), [events, status, query]);
   const counts = useMemo(() => countBySeverity(inStatus), [inStatus]);
@@ -156,6 +164,7 @@ export function SecurityEvents({ focus, onNavigate }: { focus: Route; onNavigate
     () => sortEvents(severity === "all" ? inStatus : inStatus.filter((e) => e.severity === severity)),
     [inStatus, severity],
   );
+  const selectedInView = rows.some((e) => e.id === selectedId);
   const selected = (events ?? []).find((e) => e.id === selectedId) ?? null;
 
   const severityOptions = [
@@ -175,38 +184,48 @@ export function SecurityEvents({ focus, onNavigate }: { focus: Route; onNavigate
 
   async function checkNow() {
     setBusy(true);
-    setNotice("Checking running programs and connections.");
     try {
       const run = await runDetection();
       await refresh();
-      setNotice(
-        run.created === 0
-          ? "Checked running programs and connections. Nothing new to report."
-          : `Checked running programs and connections. ${run.created} new ${run.created === 1 ? "event" : "events"}.`,
-      );
+      toast({
+        tone: "success",
+        message:
+          run.created === 0
+            ? "Checked running programs and connections. Nothing new to report."
+            : `Checked running programs and connections. ${run.created} new ${run.created === 1 ? "event" : "events"}.`,
+      });
     } catch (err) {
-      setNotice(`The check failed. ${errorMessage(err)}`);
+      toast({ tone: "error", message: `The check failed. ${errorMessage(err)}` });
     } finally {
       setBusy(false);
     }
   }
 
-  async function changeStatus(next: EventStatus) {
-    if (!selected) return;
+  async function applyStatus(event: SecurityEvent, next: EventStatus, undoable: boolean) {
     setBusy(true);
     try {
-      await setEventStatus(selected.id, next);
+      await setEventStatus(event.id, next);
       await refresh();
-      setNotice(
-        next === "open"
-          ? `${selected.subject} is open again.`
-          : `${selected.subject} marked ${next}. The score has been updated.`,
-      );
+      const previous = event.status;
+      toast({
+        tone: "success",
+        message:
+          next === "open"
+            ? `${event.subject} is open again.`
+            : `${event.subject} marked ${next}. The score has been updated.`,
+        action: undoable
+          ? { label: "Undo", run: () => void applyStatus({ ...event, status: next }, previous, false) }
+          : undefined,
+      });
     } catch (err) {
-      setNotice(errorMessage(err));
+      toast({ tone: "error", message: errorMessage(err) });
     } finally {
       setBusy(false);
     }
+  }
+
+  function changeStatus(next: EventStatus) {
+    if (selected) void applyStatus(selected, next, true);
   }
 
   if (error && !events) {
@@ -239,13 +258,13 @@ export function SecurityEvents({ focus, onNavigate }: { focus: Route; onNavigate
           <Segmented label="Severity" options={severityOptions} value={severity} onChange={setSeverity} />
         </div>
 
-        <p className="ev-notice" role="status">
-          {notice ??
-            "SentinelOS checks running programs and network connections every 15 seconds. Scan a folder from Threat Scanner to add file findings."}
+        <p className="ev-notice">
+          SentinelOS checks running programs and network connections every 15 seconds. Scan a folder from Threat
+          Scanner to add file findings.
         </p>
         <StaleNotice error={events ? error : null} />
 
-        <div className="pm-scroll">
+        <div className="pm-scroll" onKeyDown={(e) => onRowKeyDown(e, true)}>
           {events && events.length === 0 ? (
             <p className="pm-empty">
               No events yet. Nothing running on this machine has matched a detection rule. That is a statement
@@ -262,8 +281,9 @@ export function SecurityEvents({ focus, onNavigate }: { focus: Route; onNavigate
                   <th><span className="th-text">Status</span></th>
                 </tr>
               </thead>
+              {!events && <SkeletonRows columns={5} rows={4} />}
               <tbody>
-                {rows.map((e) => (
+                {rows.map((e, i) => (
                   <tr
                     key={e.id}
                     id={`event-row-${e.id}`}
@@ -278,6 +298,7 @@ export function SecurityEvents({ focus, onNavigate }: { focus: Route; onNavigate
                         type="button"
                         className="pm-name ev-title"
                         aria-pressed={e.id === selectedId}
+                        tabIndex={rovingTab(e.id === selectedId, i, selectedInView)}
                         onClick={(ev) => {
                           ev.stopPropagation();
                           setSelectedId(e.id === selectedId ? null : e.id);

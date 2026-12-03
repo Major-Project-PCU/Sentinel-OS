@@ -14,6 +14,8 @@ import { useSecurity } from "../stores/security";
 import { formatBytes, formatPercent, formatStartTime } from "../utils/format";
 import { applyView, defaultDir, filterProcesses, sortProcesses, type ProcessView, type SortDir, type SortKey } from "../utils/processTable";
 import { openEventsByPid, signatureText } from "../utils/securityEvents";
+import { onRowKeyDown, rovingTab } from "../utils/rowNavigation";
+import { SkeletonRows } from "../components/Skeleton";
 
 const MIN_PROCESS_REFRESH_MS = 2000;
 
@@ -128,6 +130,7 @@ export function ProcessManager({ focus, onNavigate }: { focus: Route; onNavigate
     [data, view, flagged, query, sort],
   );
 
+  const selectedInView = rows.some((p) => p.pid === selectedPid);
   const selected = selectedPid === null ? null : (data ?? []).find((p) => p.pid === selectedPid);
   const toggle = (pid: number) => setSelectedPid(pid === selectedPid ? null : pid);
 
@@ -159,7 +162,7 @@ export function ProcessManager({ focus, onNavigate }: { focus: Route; onNavigate
         </div>
         <StaleNotice error={data ? error : null} />
 
-        <div className="pm-scroll">
+        <div className="pm-scroll" onKeyDown={(e) => onRowKeyDown(e, true)}>
           <table className="pm-table">
             <SortHeader
               columns={COLUMNS}
@@ -167,8 +170,9 @@ export function ProcessManager({ focus, onNavigate }: { focus: Route; onNavigate
               sortDir={sort.dir}
               onSort={(key) => setSort((s) => nextSort(s, key, defaultDir))}
             />
+            {!data && <SkeletonRows columns={COLUMNS.length} />}
             <tbody>
-              {rows.map((p) => {
+              {rows.map((p, i) => {
                 const event = flagged.get(p.pid);
                 return (
                   <tr key={p.pid} className={p.pid === selectedPid ? "is-selected" : undefined} onClick={() => toggle(p.pid)}>
@@ -178,6 +182,7 @@ export function ProcessManager({ focus, onNavigate }: { focus: Route; onNavigate
                           type="button"
                           className="pm-name"
                           aria-pressed={p.pid === selectedPid}
+                          tabIndex={rovingTab(p.pid === selectedPid, i, selectedInView)}
                           onClick={(e) => {
                             e.stopPropagation();
                             toggle(p.pid);

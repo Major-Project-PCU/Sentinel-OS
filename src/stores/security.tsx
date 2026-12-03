@@ -13,6 +13,8 @@ interface SecurityFeed {
   events: SecurityEvent[] | null;
   score: PostureScore | null;
   error: string | null;
+  /** When the score was last read successfully. */
+  updatedAt: number | null;
   /** Fetch events and score again now, for example after a status change. */
   refresh: () => Promise<void>;
 }
@@ -35,11 +37,12 @@ export function SecurityProvider({ children }: { children: ReactNode }) {
       events: events.data,
       score: score.data,
       error: events.error ?? score.error,
+      updatedAt: score.updatedAt,
       refresh: async () => {
         await Promise.all([refreshEvents(), refreshScore()]);
       },
     }),
-    [events.data, events.error, score.data, score.error, refreshEvents, refreshScore],
+    [events.data, events.error, score.data, score.error, score.updatedAt, refreshEvents, refreshScore],
   );
 
   return <SecurityContext.Provider value={value}>{children}</SecurityContext.Provider>;
