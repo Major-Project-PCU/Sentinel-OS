@@ -30,3 +30,18 @@ target/
 *.db
 *.sqlite
 *.sqlite3
+# E2E output
+e2e/.report/
+e2e/.results/
+e2e/.report-site/
+e2e/.results-site/
+e2e/desktop/.logs/
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Test output (the test code itself is committed)
+test-results/
+playwright-report/
+blob-report/
+
