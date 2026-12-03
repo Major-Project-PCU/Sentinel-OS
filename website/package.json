@@ -1,0 +1,27 @@
+{
+  "name": "sentinelos-website",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Marketing site and documentation for SentinelOS",
+  "scripts": {
+    "docs": "node scripts/build-docs.mjs",
+    "dev": "npm run docs && vite",
+    "build": "npm run docs && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/mona-sans": "^5.3.0",
+    "@phosphor-icons/core": "^2.1.1",
+    "gsap": "^3.15.1",
+    "mermaid": "^12.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "github-slugger": "^2.0.0",
+    "marked": "^18.4.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1"
+  }
+}

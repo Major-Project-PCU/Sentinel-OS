@@ -1,0 +1,10 @@
+{
+  "name": "SentinelOS",
+  "tagline": "See what your PC is doing. Know when something looks wrong.",
+  "description": "SentinelOS is a free, local-first security workstation for Windows: live system and process monitoring, network visibility, explainable threat detection and a safe file scanner. Nothing leaves your machine.",
+  "github": {
+    "owner": "Major-Project-PCU",
+    "repo": "Sentinal-OS",
+    "branch": "main"
+  }
+}

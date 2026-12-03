@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- include:head -->
+    <title>Download SentinelOS for Windows</title>
+    <meta
+      name="description"
+      content="Download SentinelOS for Windows 10 and 11. Installer, system requirements, checksum verification and build-from-source instructions."
+    />
+    <meta property="og:title" content="Download SentinelOS for Windows" />
+    <meta property="og:description" content="One calm window for your Windows PC. Windows 10 and 11, 64-bit." />
+  </head>
+  <body data-page="download">
+    <div class="window">
+      <!-- include:header -->
+      <div class="shell">
+        <!-- include:pane -->
+        <div class="content">
+          <main id="main" class="page">
+            <header class="page-head">
+              <h1 class="page-title">Download</h1>
+              <p class="lede">
+                One installer, no account and no administrator rights. Installers are built and published on GitHub
+                Releases, so every file can be traced to the source code that produced it.
+              </p>
+            </header>
+
+            <section class="release" data-release aria-live="polite" aria-label="Latest release">
+              <!-- Filled by download.ts. The fallback below works without JavaScript. -->
+              <div class="release-head">
+                <span class="release-icon" aria-hidden="true"><svg class="brand-mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" /><path d="M16 5.5 8 8.6v6.2c0 5.2 3.4 9.2 8 10.4 4.6-1.2 8-5.2 8-10.4V8.6l-8-3.1Z" /><path d="m12.4 15.4 2.5 2.5 4.8-5" /></svg></span>
+                <div class="release-text">
+                  <p class="release-status"><span class="spinner" aria-hidden="true"></span>Checking GitHub for the latest release</p>
+                </div>
+              </div>
+              <noscript>
+                <div class="release-actions">
+                  <a class="btn btn-primary btn-lg" href="%GITHUB%/releases" target="_blank" rel="noopener noreferrer">Open GitHub Releases</a>
+                </div>
+              </noscript>
+            </section>
+
+            <section class="page-sect" aria-labelledby="req-title">
+              <h2 id="req-title" class="group-title">System requirements</h2>
+              <div class="rows">
+                <div class="row"><span class="row-icon"><!-- icon:desktop-tower --></span><span class="row-text"><span class="row-title">Windows</span></span><span class="row-value fixed">10 or 11, 64-bit</span></div>
+                <div class="row"><span class="row-icon"><!-- icon:app-window --></span><span class="row-text"><span class="row-title">WebView2 runtime</span><span class="row-desc">Included in Windows 11 and current Windows 10. The installer adds it if it is missing.</span></span><span class="row-value fixed">Included</span></div>
+                <div class="row"><span class="row-icon"><!-- icon:hard-drives --></span><span class="row-text"><span class="row-title">Disk space</span></span><span class="row-value fixed">About 100 MB</span></div>
+                <div class="row"><span class="row-icon"><!-- icon:cloud-slash --></span><span class="row-text"><span class="row-title">Internet</span></span><span class="row-value fixed">Not needed to run</span></div>
+                <div class="row"><span class="row-icon"><!-- icon:user --></span><span class="row-text"><span class="row-title">Administrator rights</span><span class="row-desc">Without them, some system processes show less detail.</span></span><span class="row-value fixed">Not required</span></div>
+              </div>
+            </section>
+
+            <section class="page-sect" aria-labelledby="install-title">
+              <h2 id="install-title" class="group-title">Install in three steps</h2>
+              <ol class="steps">
+                <li>
+                  <h3>Download the installer</h3>
+                  <p>The <code>-setup.exe</code> is the one most people want. The <code>.msi</code> suits managed or scripted installs.</p>
+                </li>
+                <li>
+                  <h3>Run it</h3>
+                  <p>
+                    Windows SmartScreen may say “Windows protected your PC”, because the installer is not code-signed
+                    yet. If you downloaded it from this page or the official GitHub releases, choose
+                    <strong>More info</strong>, then <strong>Run anyway</strong>.
+                  </p>
+                </li>
+                <li>
+                  <h3>Open SentinelOS</h3>
+                  <p>Start it from the Start menu. Closing the window stops it completely; there is no background service.</p>
+                </li>
+              </ol>
+              <p class="page-links">
+                <a class="link-arrow" href="docs/installation.html">Full installation guide<!-- icon:arrow-right --></a>
+                <a class="link-arrow" href="docs/using-sentinelos.html">Tour of every screen<!-- icon:arrow-right --></a>
+                <a class="link-arrow" href="docs/troubleshooting.html">Troubleshooting<!-- icon:arrow-right --></a>
+              </p>
+            </section>
+
+            <section class="page-sect" aria-labelledby="verify-title">
+              <h2 id="verify-title" class="group-title">Verify your download</h2>
+              <p class="page-text">
+                Compare the file’s SHA-256 fingerprint with the one listed above for your installer. They must match
+                exactly. In PowerShell, from the folder you saved it to:
+              </p>
+              <div class="code-block">
+                <span class="code-lang">powershell</span>
+                <button type="button" class="code-copy" aria-label="Copy code">Copy</button>
+                <pre><code>Get-FileHash .\SentinelOS_*_x64-setup.exe -Algorithm SHA256</code></pre>
+              </div>
+            </section>
+
+            <section class="page-sect" aria-labelledby="source-title">
+              <h2 id="source-title" class="group-title">Build from source</h2>
+              <p class="page-text">
+                You need Git, Node.js 22 or newer, Rust and the Microsoft C++ Build Tools. The first build takes 10 to
+                20 minutes. The installers appear under <code>src-tauri\target\release\bundle\</code>.
+              </p>
+              <div class="code-block">
+                <span class="code-lang">powershell</span>
+                <button type="button" class="code-copy" aria-label="Copy code">Copy</button>
+                <pre><code>git clone %GITHUB%.git
+cd %REPO%
+npm install
+npm run tauri build</code></pre>
+              </div>
+              <p class="page-links">
+                <a class="link-arrow" href="docs/development-setup.html">Development setup<!-- icon:arrow-right --></a>
+                <a class="link-arrow" href="docs/build-and-deploy.html">Build and deploy<!-- icon:arrow-right --></a>
+              </p>
+            </section>
+          </main>
+          <!-- include:footer -->
+        </div>
+      </div>
+    </div>
+    <!-- include:search -->
+    <script type="module" src="/src/download.ts"></script>
+  </body>
+</html>

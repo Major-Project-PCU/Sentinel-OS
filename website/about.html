@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- include:head -->
+    <title>About SentinelOS</title>
+    <meta
+      name="description"
+      content="SentinelOS is a Major Project at PCU by Team B-14: a local-first desktop app for Windows, built with Rust, Tauri and React."
+    />
+    <meta property="og:title" content="About SentinelOS" />
+    <meta property="og:description" content="Why SentinelOS exists, what it holds to, and how it is built." />
+  </head>
+  <body data-page="about">
+    <div class="window">
+      <!-- include:header -->
+      <div class="shell">
+        <!-- include:pane -->
+        <div class="content">
+          <main id="main" class="page">
+            <header class="page-head">
+              <h1 class="page-title">About</h1>
+              <p class="lede">
+                Security tools ask for a lot of trust and explain very little. SentinelOS goes the other way: every
+                flag shows its reasons, every rule is documented, and nothing ever leaves the machine.
+              </p>
+            </header>
+
+            <section class="page-sect" aria-labelledby="origin-title">
+              <h2 id="origin-title" class="group-title">The project</h2>
+              <div class="rows">
+                <div class="row">
+                  <span class="row-icon"><!-- icon:graduation-cap --></span>
+                  <span class="row-text">
+                    <span class="row-title">Built for the Major Project at PCU by Team B-14 SentinelOS</span>
+                    <span class="row-desc">The source code and the guides on this site live in one GitHub repository.</span>
+                  </span>
+                  <a class="row-value" href="%GITHUB%" target="_blank" rel="noopener noreferrer">Repository<!-- icon:arrow-square-out --></a>
+                </div>
+              </div>
+            </section>
+
+            <section class="page-sect" aria-labelledby="principles-title">
+              <h2 id="principles-title" class="group-title">What it holds to</h2>
+              <div class="rows">
+                <div class="row"><span class="row-icon"><!-- icon:cloud-slash --></span><span class="row-text"><span class="row-title">Local first</span><span class="row-desc">No cloud, account or analytics. The app makes no network requests at all.</span></span></div>
+                <div class="row"><span class="row-icon"><!-- icon:hand --></span><span class="row-text"><span class="row-title">Read-only by default</span><span class="row-desc">Anything that changes your system will need your explicit confirmation, and today nothing does.</span></span></div>
+                <div class="row"><span class="row-icon"><!-- icon:scales --></span><span class="row-text"><span class="row-title">Evidence, not accusations</span><span class="row-desc">A detection is a suspicion with reasons, never a verdict. The app never calls a file “malware”.</span></span></div>
+                <div class="row"><span class="row-icon"><!-- icon:eye --></span><span class="row-text"><span class="row-title">An honest interface</span><span class="row-desc">If something is not measured yet, the screen says so instead of guessing.</span></span></div>
+              </div>
+            </section>
+
+            <section class="page-sect" aria-labelledby="stack-title">
+              <h2 id="stack-title" class="group-title">How it is built</h2>
+              <div class="rows">
+                <div class="row"><span class="row-icon"><!-- icon:app-window --></span><span class="row-text"><span class="row-title">Desktop shell</span><span class="row-desc">Tauri 2</span></span></div>
+                <div class="row"><span class="row-icon"><!-- icon:cpu --></span><span class="row-text"><span class="row-title">System and security core</span><span class="row-desc">Rust, with sysinfo, netstat2, sha2 and Windows’ WinVerifyTrust</span></span></div>
+                <div class="row"><span class="row-icon"><!-- icon:layout --></span><span class="row-text"><span class="row-title">Interface</span><span class="row-desc">React 19, TypeScript and Vite, styled with plain CSS design tokens</span></span></div>
+                <div class="row"><span class="row-icon"><!-- icon:check-square --></span><span class="row-text"><span class="row-title">Tests</span><span class="row-desc">Rust unit tests, Vitest, and end-to-end tests with Playwright and WebdriverIO</span></span></div>
+                <div class="row"><span class="row-icon"><!-- icon:hourglass-medium --></span><span class="row-text"><span class="row-title">Planned</span><span class="row-desc">SQLite for history, and a local Mistral 7B model through Ollama for Sentinel AI</span></span></div>
+              </div>
+              <p class="page-links">
+                <a class="link-arrow" href="docs/architecture.html">Architecture<!-- icon:arrow-right --></a>
+                <a class="link-arrow" href="docs/roadmap.html">Roadmap<!-- icon:arrow-right --></a>
+                <a class="link-arrow" href="docs/contributing.html">Contributing<!-- icon:arrow-right --></a>
+              </p>
+            </section>
+          </main>
+          <!-- include:footer -->
+        </div>
+      </div>
+    </div>
+    <!-- include:search -->
+    <script type="module" src="/src/about.ts"></script>
+  </body>
+</html>
