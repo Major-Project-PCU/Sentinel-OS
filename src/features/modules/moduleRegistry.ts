@@ -19,6 +19,8 @@ export interface ModuleMeta {
   tagline: string;
   description: string;
   phase?: string;
+  /** For modules not built yet: what they will do, shown on the placeholder page. */
+  highlights?: string[];
 }
 
 export const modules: ModuleMeta[] = [
@@ -77,6 +79,11 @@ export const modules: ModuleMeta[] = [
     description:
       "Will let you move files into encrypted local storage, verify their integrity, and bring them back out.",
     phase: "Implemented in Phase 13",
+    highlights: [
+      "Encrypt files into a local vault, with keys that never leave this machine",
+      "Verify integrity with SHA-256 before a file comes back out",
+      "Restore to the original location or anywhere you choose",
+    ],
   },
   {
     id: "sentinel-ai",
@@ -86,6 +93,11 @@ export const modules: ModuleMeta[] = [
     description:
       "A local assistant, running on-device, that explains security events and scores using only the evidence the engine already collected. It does not decide what's malicious on its own.",
     phase: "Implemented in Phase 11 – 12",
+    highlights: [
+      "Explains any event or score in plain language",
+      "Uses only evidence the detection engine collected, and cites it",
+      "Runs on-device; nothing is sent to a cloud service",
+    ],
   },
   {
     id: "terminal",
@@ -95,6 +107,11 @@ export const modules: ModuleMeta[] = [
     description:
       "A restricted set of read-only diagnostic commands. Anything sensitive requires explicit confirmation and is written to an audit log.",
     phase: "Implemented in Phase 14",
+    highlights: [
+      "A fixed allow-list of read-only diagnostic commands",
+      "Anything sensitive asks for confirmation first",
+      "Every command is written to a local audit log",
+    ],
   },
   {
     id: "settings",

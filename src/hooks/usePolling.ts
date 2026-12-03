@@ -9,6 +9,8 @@ import { errorMessage } from "../utils/errors";
 export function usePolling<T>(fetcher: () => Promise<T>, intervalMs: number) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** When the last successful fetch finished, in ms since the epoch. */
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const fetcherRef = useRef(fetcher);
   const tickRef = useRef<() => Promise<void>>(async () => {});
 
@@ -27,6 +29,7 @@ export function usePolling<T>(fetcher: () => Promise<T>, intervalMs: number) {
           if (!cancelled) {
             setData(next);
             setError(null);
+            setUpdatedAt(Date.now());
           }
         } catch (err) {
           if (!cancelled) setError(errorMessage(err));
@@ -77,5 +80,5 @@ export function usePolling<T>(fetcher: () => Promise<T>, intervalMs: number) {
 
   const refresh = useCallback(() => tickRef.current(), []);
 
-  return { data, error, refresh };
+  return { data, error, refresh, updatedAt };
 }

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 function severityVar(percent: number): string {
   if (percent >= 95) return "var(--sev-critical)";
   if (percent >= 85) return "var(--sev-high)";
@@ -7,7 +9,7 @@ function severityVar(percent: number): string {
 interface MetricRowProps {
   label: string;
   percent?: number | null;
-  value: string;
+  value: ReactNode;
   note: string;
 }
 

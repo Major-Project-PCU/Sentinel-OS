@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { SeverityTag } from "../components/SeverityTag";
 import type { Navigate } from "../features/modules/navigation";
@@ -11,6 +11,7 @@ import {
   type ScanReport,
 } from "../services/securityApi";
 import { useSecurity } from "../stores/security";
+import { useToast } from "../stores/toast";
 import { errorMessage } from "../utils/errors";
 import { formatBytes } from "../utils/format";
 import { assessmentText, confidenceText } from "../utils/securityEvents";
@@ -19,6 +20,30 @@ const HISTORY_REFRESH_MS = 24 * 60 * 60 * 1000;
 
 function seconds(ms: number): string {
   return ms < 1000 ? "under a second" : `${(ms / 1000).toFixed(1)} seconds`;
+}
+
+/** Shown while a scan runs: the target, a moving bar and the time so far. */
+function ScanProgress({ target }: { target: string }) {
+  const [started] = useState(() => Date.now());
+  const [now, setNow] = useState(started);
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const elapsed = Math.floor((now - started) / 1000);
+
+  return (
+    <div className="scan-progress" role="status" aria-label="Scan in progress">
+      <div className="scan-progress-head">
+        <span>Scanning. Large folders can take a minute.</span>
+        <span className="scan-progress-time" aria-hidden>
+          {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
+        </span>
+      </div>
+      <div className="scan-progress-bar" aria-hidden />
+      <p className="scan-progress-target">{target}</p>
+    </div>
+  );
 }
 
 function Finding({ finding, onNavigate }: { finding: FileFinding; onNavigate: Navigate }) {
@@ -127,6 +152,8 @@ export function ThreatScanner({ onNavigate }: { onNavigate: Navigate }) {
   const { data: history, refresh } = usePolling(getScanHistory, HISTORY_REFRESH_MS);
   const { data: suggestions } = usePolling(getScanSuggestions, HISTORY_REFRESH_MS);
   const security = useSecurity();
+  const toast = useToast();
+  const [scanTarget, setScanTarget] = useState("");
   const [path, setPath] = useState("");
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -138,12 +165,24 @@ export function ThreatScanner({ onNavigate }: { onNavigate: Navigate }) {
   async function runScan(target: string) {
     if (scanning || target.trim() === "") return;
     setPath(target);
+    setScanTarget(target.trim());
     setScanning(true);
     setError(null);
     try {
       const report = await scanPath(target);
       setSelectedId(report.id);
       await Promise.all([refresh(), security.refresh()]);
+      const first = report.findings.find((f) => f.eventId);
+      toast({
+        tone: "success",
+        message:
+          report.findingsTotal === 0
+            ? `Scan finished. ${report.filesScanned.toLocaleString()} files checked, nothing flagged.`
+            : `Scan finished. ${report.findingsTotal} ${report.findingsTotal === 1 ? "file" : "files"} flagged.`,
+        action: first
+          ? { label: "View event", run: () => onNavigate("security-events", { eventId: first.eventId! }) }
+          : undefined,
+      });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -208,11 +247,7 @@ export function ThreatScanner({ onNavigate }: { onNavigate: Navigate }) {
           {error}
         </p>
       )}
-      {scanning && (
-        <p className="ev-notice" role="status">
-          Scanning. Large folders can take a minute.
-        </p>
-      )}
+      {scanning && <ScanProgress target={scanTarget} />}
 
       <div className="scan-layout">
         <div className="scan-main">

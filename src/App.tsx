@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useState } from "react";
 import "./App.css";
 import { DesktopShell } from "./layouts/DesktopShell";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { SecurityCenter } from "./pages/SecurityCenter";
 import { ProcessManager } from "./pages/ProcessManager";
 import { NetworkMonitor } from "./pages/NetworkMonitor";
@@ -11,6 +12,7 @@ import { ModuleStub } from "./pages/ModuleStub";
 import { moduleMap } from "./features/modules/moduleRegistry";
 import type { Navigate, Route } from "./features/modules/navigation";
 import { SecurityProvider } from "./stores/security";
+import { ToastProvider } from "./stores/toast";
 
 // Recharts is large, so the page that uses it loads on first visit.
 const SystemMonitor = lazy(() =>
@@ -46,11 +48,16 @@ function App() {
   );
 
   return (
-    <SecurityProvider>
-      <DesktopShell activeId={route.id} onSelect={navigate} tagline={moduleMap[route.id].tagline}>
-        <Suspense fallback={<p className="page-loading">Loading</p>}>{renderPage(route, navigate)}</Suspense>
-      </DesktopShell>
-    </SecurityProvider>
+    <ToastProvider>
+      <SecurityProvider>
+        <DesktopShell activeId={route.id} onSelect={navigate} tagline={moduleMap[route.id].tagline}>
+          {/* Keyed by page so leaving a crashed page resets the boundary. */}
+          <ErrorBoundary key={route.id} label={moduleMap[route.id].label}>
+            <Suspense fallback={<p className="page-loading">Loading</p>}>{renderPage(route, navigate)}</Suspense>
+          </ErrorBoundary>
+        </DesktopShell>
+      </SecurityProvider>
+    </ToastProvider>
   );
 }
 

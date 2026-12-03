@@ -1,6 +1,7 @@
 import { Segmented } from "../components/Segmented";
 import { useAppInfo } from "../hooks/useAppInfo";
 import { REFRESH_OPTIONS, useRefreshInterval } from "../hooks/useRefreshInterval";
+import { Skeleton } from "../components/Skeleton";
 
 const INTERVALS = REFRESH_OPTIONS.map((ms) => ({ value: ms, text: `${ms / 1000} s` }));
 
@@ -59,15 +60,15 @@ export function Settings() {
         <div className="infolist">
           <div className="infolist-row">
             <span>Application</span>
-            <span className="infolist-value">{appInfo?.name ?? "..."}</span>
+            <span className="infolist-value">{appInfo?.name ?? <Skeleton />}</span>
           </div>
           <div className="infolist-row">
             <span>Version</span>
-            <span className="infolist-value">{appInfo?.version ?? "..."}</span>
+            <span className="infolist-value">{appInfo?.version ?? <Skeleton />}</span>
           </div>
           <div className="infolist-row">
             <span>Platform</span>
-            <span className="infolist-value">{appInfo ? `${appInfo.os}, ${appInfo.arch}` : "..."}</span>
+            <span className="infolist-value">{appInfo ? `${appInfo.os}, ${appInfo.arch}` : <Skeleton />}</span>
           </div>
         </div>
         {error && <p className="stub-body">Couldn't reach the Rust backend. {error}</p>}

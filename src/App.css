@@ -33,8 +33,11 @@ button:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     transition: none !important;
+    animation: none !important;
   }
 }
 
@@ -229,8 +232,8 @@ button:focus-visible,
 .sc {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  max-width: 920px;
+  gap: var(--space-7);
+  max-width: var(--page-max);
 }
 
 .posture {
@@ -639,8 +642,10 @@ button:focus-visible,
   color: var(--fog);
 }
 
+/* Sized to its rows; scrolls only once they outgrow the page, so a short
+   list or an empty state is not framed by a large blank box. */
 .pm-scroll {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   overflow: auto;
   border: 1px solid var(--line);

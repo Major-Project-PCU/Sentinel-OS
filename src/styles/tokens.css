@@ -1,25 +1,67 @@
 :root {
+  /* Surfaces, darkest to lightest */
   --ink: #0a0f16;
   --panel: #0e1520;
   --panel-raised: #121b27;
+  --panel-hover: #151f2d;
   --line: #212d3d;
   --line-soft: #182230;
+  --line-strong: #33445c;
+
+  /* Text */
   --fog: #7c899c;
   --fog-dim: #4d5868;
   --paper: #e8ecf3;
   --paper-dim: #b7c0cd;
+
+  /* Accent and severity. Severity is always paired with a text label. */
   --signal: #3fb6ac;
   --signal-dim: rgba(63, 182, 172, 0.14);
+  --signal-mid: rgba(63, 182, 172, 0.24);
   --sev-low: #6f8fd6;
   --sev-medium: #d9a544;
   --sev-high: #d97a3f;
   --sev-critical: #d9534f;
+  --warn-wash: rgba(217, 165, 68, 0.07);
+  --danger-wash: rgba(217, 83, 79, 0.08);
 
   --font-ui: "Hanken Grotesk", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
+  /* Type scale */
+  --text-2xs: 10.5px;
+  --text-xs: 11.5px;
+  --text-sm: 12.5px;
+  --text-md: 13px;
+  --text-lg: 14px;
+  --text-xl: 16px;
+  --text-2xl: 26px;
+  --text-3xl: 38px;
+
+  /* Spacing scale (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 36px;
+
   --radius-sm: 3px;
   --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* One reading width for dashboard-style pages; tables use the full stage. */
+  --page-max: 1180px;
+  --prose-max: 62ch;
+
+  /* Motion. Disabled under prefers-reduced-motion (see App.css). */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 0.12s;
+  --dur-med: 0.24s;
+
+  --shadow-pop: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--line);
 
   color-scheme: dark;
 }

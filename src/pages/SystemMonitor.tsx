@@ -8,6 +8,7 @@ import { REFRESH_OPTIONS, useRefreshInterval } from "../hooks/useRefreshInterval
 import { useSystemStats } from "../hooks/useSystemStats";
 import { getSystemHistory } from "../services/systemApi";
 import { formatBytes, formatPercent, formatUptime } from "../utils/format";
+import { Skeleton } from "../components/Skeleton";
 
 const RANGES = [
   { value: 60, text: "1 min" },
@@ -70,7 +71,7 @@ export function SystemMonitor() {
       <section className="charts">
         <HistoryChart
           title="CPU"
-          current={stats ? formatPercent(stats.cpuUsagePercent) : "..."}
+          current={stats ? formatPercent(stats.cpuUsagePercent) : <Skeleton />}
           data={cpu}
           color="#3fb6ac"
           max={100}
@@ -81,7 +82,7 @@ export function SystemMonitor() {
           current={
             stats
               ? `${formatBytes(stats.memoryUsedBytes)} of ${formatBytes(stats.memoryTotalBytes)}`
-              : "..."
+              : <Skeleton />
           }
           data={memory}
           color="#6f8fd6"
@@ -94,7 +95,7 @@ export function SystemMonitor() {
         <MetricRow
           label="Disk"
           percent={diskPercent}
-          value={stats ? formatBytes(stats.diskUsedBytes) : "..."}
+          value={stats ? formatBytes(stats.diskUsedBytes) : <Skeleton />}
           note={stats ? `of ${formatBytes(stats.diskTotalBytes)}` : "connecting"}
         />
       </section>
@@ -102,18 +103,18 @@ export function SystemMonitor() {
       <section className="infolist">
         <div className="infolist-row">
           <span>Hostname</span>
-          <span className="infolist-value">{stats?.hostname ?? "..."}</span>
+          <span className="infolist-value">{stats?.hostname ?? <Skeleton />}</span>
         </div>
         <div className="infolist-row">
           <span>Operating system</span>
           <span className="infolist-value">
-            {stats ? `${stats.osName} ${stats.osVersion}` : "..."}
+            {stats ? `${stats.osName} ${stats.osVersion}` : <Skeleton />}
           </span>
         </div>
         <div className="infolist-row">
           <span>Uptime</span>
           <span className="infolist-value">
-            {stats ? formatUptime(stats.uptimeSeconds) : "..."}
+            {stats ? formatUptime(stats.uptimeSeconds) : <Skeleton />}
           </span>
         </div>
       </section>
